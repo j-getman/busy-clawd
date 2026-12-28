@@ -4,6 +4,8 @@ import { IDLES } from './idles'
 import { FRAMES_PER_TICK, hasMoment, isAway, isNapping, timeOf, wake } from './motion'
 import type { Live } from './motion'
 import { LIES } from './nap'
+import { skin } from './owlSkin'
+import type { Hi } from './owlSkin'
 import { CLAY, clicked, dressed, eyes, HAND, HEIGHT, INK, LEFT, LINE, miniEyes, paint, put } from './pixels'
 import { frame, HELPER_WIDTH, isScreenAct, MOST_HELPERS, PER_COLUMN, PER_ROW } from './scenes'
 import type { Idle, Part, Scene } from './scenes'
@@ -85,6 +87,8 @@ const soon = (now: number, isIt: (t: number) => boolean): number | undefined =>
 
 /** When one of his idles next has him standing straight. If that is too long, his eyes come round from where they are. */
 const restInIdle = ({ which, free = 0 }: Idle, now: number): number => {
+  // An owl's wing can come up wherever it is at.
+  if (skin.isOwl) return now
   const pose = (t: number): ReturnType<typeof poseAt> => poseAt({ which, t, free })
   // With his back turned, or down out of sight or about to be, there is no face to smile with, so it waits until there is.
   let from = now
@@ -322,8 +326,17 @@ export const greet = (live: Live, isStill: boolean): void => {
   const { him, minis } = of(live)
   delete clicked.him
   delete clicked.mini
+  Object.assign(skin, { hi: undefined, mini: undefined })
   if (!isGreeting(live)) return
   const { hello } = him
+  // An owl is told what is asked of it, and draws that itself.
+  if (skin.isOwl) {
+    const hiOf = (one: Hello | undefined, high: number): Hi | undefined =>
+      one && { wave: isStill ? 0 : armOf(one) / high, glad: one.isPeeking !== true && (isStill ? (one.frames ?? -1) >= 0 : turnOf(one) > 0.5), peek: one.isPeeking === true && (one.frames ?? -1) >= LID }
+    skin.hi = hiOf(hello, 9)
+    skin.mini = id => hiOf(minis.get(id)?.hello, 9)
+    return
+  }
   const his = (left: number, y: number, gap: number): boolean => {
     if (hello === undefined) return false
     // His smile is drawn with his own eyes, which would come straight back here.

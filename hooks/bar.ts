@@ -1,6 +1,9 @@
 import type { Look } from '../types'
 import { during, him, isIn } from './idles'
 import { ownHat, worn } from './minis'
+import { smallOwl } from './owlArt'
+import { wingOf } from './owl'
+import { skin } from './owlSkin'
 import { BLUE, CLAY, ease, edge, GOLD, GREEN, HAND, hand, INK, LINE, MINT, paint, PALE, PAPER, put, r, times } from './pixels'
 import { DIM, TIME_WIDE, timeAt } from './spent'
 import type { Clock, Moment } from './spent'
@@ -59,6 +62,12 @@ const guest = ({ x, look, hat, ex, isShut, isHappy, lift }: Guest): void => {
   const on = worn(look)
   const top = 33
   const hem = top + 9
+  if (skin.isOwl) {
+    const species = hat === GOLD ? 'little' : 'sawWhet'
+    smallOwl(x, 44, species, { eyes: isHappy ? 'happy' : isShut ? 'shut' : 'open', ex })
+    if (lift > 0.2) r(x + 12, Math.round(38 - 4 * lift), 3, 4, wingOf(species))
+    return
+  }
   ;[2, 4, 9, 11].forEach(q => r(x + q, hem - 1, 1, 3, CLAY))
   ;([[0, 0, 0], [12, 13, lift]] as const).forEach(([dx, sleeve, up]) => {
     r(x + dx, top + 4 - up, 2, 2, CLAY)

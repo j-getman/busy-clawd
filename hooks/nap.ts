@@ -1,6 +1,7 @@
 import { isIn } from './idles'
-import { CLAY, dressed, ease, eyes, GRAY, HAND, hand, HEIGHT, INK, paint, PALE, PAPER, put, r, stub, times, WIDTH, within } from './pixels'
+import { CLAY, dressed, ease, eyes, GRAY, HAND, hand, HEIGHT, INK, paint, PALE, PAPER, put, r, skinned, stub, times, WIDTH, within } from './pixels'
 import type { Look } from './pixels'
+import { skin } from './owlSkin'
 import { clock, QUIET } from './spent'
 import type { Clock, Moment } from './spent'
 
@@ -179,13 +180,14 @@ const reaches = (p: number, [x, , w]: Box, up: number, down: number, far: number
   const y = at(up, down, p)
   stub(x + w - 1, y, true)
   if (Math.round(2 * p) > 0) stub(x + w - 1 + Math.round(2 * p), y, true)
-  if (p < FLOPS) hand(x + w + at(far, 5, p), at(high, down, p))
+  // An owl's wing runs from its shoulder to its tip, so it is drawn as one all the way down.
+  if (p < FLOPS || skin.isOwl) hand(x + w + at(far, 5, p), at(high, down, p))
   else if (!paint.isCoarse) r(x + w + at(far, 5, p), y, 4, 3, HAND)
 }
 /** His legs fold up under him as he comes down to what he stands on. */
 const legsTo = ([x, y, , h]: Box, ground: number): void => {
   const long = ground - y - h + 1
-  if (long > 1) [2, 6, 16, 20].forEach(q => r(x + q, y + h - 1, 2, long, CLAY))
+  if (long > 1 && !skin.isOwl) [2, 6, 16, 20].forEach(q => r(x + q, y + h - 1, 2, long, CLAY))
 }
 export const ON_LAPTOP: Bed = {
   up: [12, 27, 24, 17],
@@ -248,7 +250,7 @@ export const ON_SMALL: Bed = {
   lean: 2,
   behind: (p, box) => {
     // Drawn coarsely there are too many colors down there already.
-    if (!paint.isCoarse) [2, 17].forEach(q => r(box[0] + q - 4 * Math.max(0, p), 46, 5, 2, HAND))
+    if (!paint.isCoarse && !skin.isOwl) [2, 17].forEach(q => r(box[0] + q - 4 * Math.max(0, p), 46, 5, 2, HAND))
     leftArm(p, box, 36, 44)
     reaches(p, box, 36, 41, 2, 37)
   },
@@ -273,7 +275,7 @@ export const OVER_LID: Bed = {
     if (p < FLOPS) return
     const long = Math.round(6 * Math.min(1, p))
     ;[x + 1, x + w - 6].forEach((q, i) => {
-      r(q, LID, 5, long, CLAY)
+      r(q, LID, 5, long, skin.isOwl ? '#a56b3a' : CLAY)
       within(q, LID, q + 5, LID + long, () => dressed.hang?.(q, LID, i === 1))
     })
   },
@@ -295,6 +297,7 @@ const BOX: Bed = {
 /** His body, `lean` of it bare at the top left, with all he wears. It is as wide as he is by now, and his clothes go along. */
 const lying = ([x, y, w, h]: Box, lean: number): void => {
   paint.wider = w - 24
+  if (skinned.as !== undefined) return skinned.as.body(x + Math.round((w - 24) / 2), y + 17 - h, h)
   if (lean > 0) {
     r(x + lean, y, w - lean, 2, CLAY)
     r(x + lean / 2, y + 2, w - lean / 2, 3, CLAY)

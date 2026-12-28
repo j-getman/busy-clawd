@@ -1,3 +1,5 @@
+import { skin } from './owlSkin'
+
 /** One flat rectangle: x, y, width, height, color, in his own small pixels. */
 export type Part = readonly [number, number, number, number, string]
 
@@ -80,7 +82,8 @@ const lay = (x: number, y: number, width: number, h: number, color: string): voi
   const top = Math.max(0, from)
   const height = Math.min(HEIGHT, from + h) - top
 
-  if (width > 0 && height > 0) paint.parts.push([left, top, width, height, color])
+  // An owl has no hands of clay: what would be one is feathers.
+  if (width > 0 && height > 0) paint.parts.push([left, top, width, height, skin.isOwl && color === HAND ? '#a56b3a' : color])
 }
 /** The left, top, right and bottom of something. On a mini they are half as far apart, and on halves of a pixel, or it blurs. */
 const fitted = (left: number, top: number, right: number, bottom: number): Window => {
@@ -228,13 +231,24 @@ export type View = readonly [left: number, right: number, low: number, high?: nu
  * `isOnEars` is one that is where his headphones would go.
  */
 export type Worn = { x: number; y: number; draw: (x: number, y: number) => void; tall: number; over: (from: number, to: number) => number; isOnEars: boolean }
+/** Whoever takes his place has these instead, each drawn from where his own would be. `owl.ts` is one. */
+export type Figure = {
+  body: (x: number, y: number, h: number) => void
+  stub: (x: number, y: number, isRight: boolean) => void
+  legs: (x: number, y: number) => void
+  hand: (x: number, y: number) => void
+  eyes: (left: number, y: number, look: Look) => void
+}
+export const skinned: { as?: Figure | undefined } = {}
 export const body = (x: number, y: number, h = 16): void => {
   const dip = Math.round(paint.dip)
+  if (skinned.as !== undefined) return skinned.as.body(x + paint.lean, y + dip, h - dip)
   r(x + paint.lean, y + dip, 24, h - dip, CLAY)
   paint.head = [Math.round(x + paint.lean), Math.round(y + dip)]
   dressed.body?.(Math.round(x + paint.lean), Math.round(y + dip), Math.round(h - dip))
 }
 export const stub = (x: number, y: number, isRight = false): void => {
+  if (skinned.as !== undefined) return skinned.as.stub(x + paint.lean, y, isRight)
   const up = paint.shrug + paint.raised[isRight ? 1 : 0]
   r(x + paint.lean, y - up, 5, 4, CLAY)
   if (dressed.arm === undefined) return
@@ -242,8 +256,8 @@ export const stub = (x: number, y: number, isRight = false): void => {
   dressed.arm(Math.round(x + paint.lean), Math.round(y - up), isRight)
   dressed.sleeve = paint.parts.length - length
 }
-export const legs = (x: number, y: number): void => [2, 6, 16, 20].forEach(q => r(x + q, y - 1, 2, 5, CLAY))
-export const hand = (x: number, y: number): void => r(x, y - paint.shrug, 4, 4, HAND)
+export const legs = (x: number, y: number): void => (skinned.as !== undefined ? skinned.as.legs(x, y) : [2, 6, 16, 20].forEach(q => r(x + q, y - 1, 2, 5, CLAY)))
+export const hand = (x: number, y: number): void => (skinned.as !== undefined ? skinned.as.hand(x, y) : r(x, y - paint.shrug, 4, 4, HAND))
 export const keys = (x: number, y: number, n: number, gap: number): void => times(n, i => r(x + i * gap, y, gap > 3 ? 2 : 1, 1, GRAY))
 /** How far each eye reaches from where it is counted from, to its left and its right. */
 const REACH = { open: [0, 2], shut: [1, 3], happy: [2, 4], peek: [1, 3], stir: [1, 3] } as const
@@ -259,6 +273,7 @@ const inView = (left: number, y: number, look: Look, gap: number): readonly [num
   return [Math.max(from, Math.min(to - wide, left)), Math.max(top + (view[3] ?? 0), Math.min(y, top + view[2] - 4)), wide]
 }
 export const eyes = (ahead: number, high: number, look: Look, apart = 12): void => {
+  if (skinned.as !== undefined) return skinned.as.eyes(ahead, high, look)
   // Whoever smiles at a click comes back here with where his eyes are then, and has everything drawn there instead.
   if (clicked.him?.(ahead, high, apart) === true) return
   // What is on his face stays where it is as he smiles or blinks.

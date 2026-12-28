@@ -1,4 +1,8 @@
 import { ownHat } from './minis'
+import { smallOwl } from './owlArt'
+import { wingOf } from './owl'
+import { skin } from './owlSkin'
+import type { Species } from './owlSkin'
 import type { Worn } from './minis'
 import { CLAY, ease, edge, GRAY, hand, HAND, HEIGHT, HELPER_WIDTH, INK, INSET, LEFT, LINE, paint, PALE, PAPER, put, r, times, WIDTH, within } from './pixels'
 import type { Look } from './pixels'
@@ -114,6 +118,7 @@ export const hisFace = (x: number, y: number, { t }: Reading, frame: string): vo
     r(x, y, 14, 11, WALL)
     // He comes in from his own side.
     const slide = Math.round(12 * (1 - ease(t, 0.5, 2.5)))
+    if (skin.isOwl) return barnFace(x + slide, y + 1)
     if (paint.isCoarse) {
       r(x, y, 14, 11, frame)
       r(x + 1 + slide, y + 3, 12 - slide, 8, CLAY)
@@ -123,6 +128,17 @@ export const hisFace = (x: number, y: number, { t }: Reading, frame: string): vo
     r(x + 4 + slide, y + 6, 1, 2, INK)
     r(x + 9 + slide, y + 6, 1, 2, INK)
   })
+}
+
+/** The barn owl's face on a little screen: dark eyes in a pale heart. */
+const barnFace = (x: number, y: number): void => {
+  r(x + 2, y, 10, 10, '#cc9152')
+  r(x + 3, y + 2, 4, 6, '#f8f0e2')
+  r(x + 7, y + 2, 4, 6, '#f8f0e2')
+  r(x + 4, y + 8, 6, 1, '#f8f0e2')
+  r(x + 4, y + 4, 2, 2, INK)
+  r(x + 8, y + 4, 2, 2, INK)
+  r(x + 6, y + 6, 2, 2, '#dfb48e')
 }
 
 // ---- Him, while it plays ----
@@ -268,6 +284,12 @@ type Other = { x: number; down?: number; ex?: number; ey?: number; look?: Look; 
 const other = ([gx, gy, , gh]: Glass, { x, down = 0, ex = 0, ey = 0, look = 'open', step = -1, wave = 0, busy = 0 }: Other): void => {
   const left = Math.round(gx + x)
   const top = Math.round(gy + gh - SMALL.high + down)
+  // The other session's is a tawny owl.
+  if (skin.isOwl) {
+    smallOwl(left + 1, top + SMALL.high, 'tawny', { eyes: look === 'open' ? 'open' : look === 'happy' ? 'happy' : 'shut', ex, stride: step + 1 })
+    if (wave > 0) r(left + 15, top + 6 - wave, 2, 4, wingOf('tawny'))
+    return
+  }
   ;[1, 4, 10, 13].forEach((q, i) => r(left + q, top + SMALL.body, 2, 3 - (step === i % 2 ? 1 : 0), CLAY))
   if (busy < 1) r(left - 3, top + 5, 3, 3, CLAY)
   if (busy < 2) r(left + SMALL.wide, top + 5 - wave, 3, 3, CLAY)
@@ -524,7 +546,7 @@ const lapOf = ({ middle, eyes: high }: Place): Spot => [middle - 8, high + 5]
 /** The other one's stub, past the frame, on the corner of what he holds. Only that comes out of the screen. */
 const reach = ([gx, , gw]: Glass, x: number, at: number, y: number): void =>
   within(-LEFT, 0, gx + gw, HEIGHT, () => {
-    r(at, y, Math.max(0, gx + x - at), 3, CLAY)
+    r(at, y, Math.max(0, gx + x - at), 3, skin.isOwl ? wingOf('tawny') : CLAY)
     r(at, y, 3, 3, HAND)
   })
 /** Where he stands to reach out: right up to the frame, or as near as the letter lets him. */
@@ -641,9 +663,11 @@ const leansOut = ({ u, read, g, away }: Moment, place: Place): Staged => {
 // ---- A call on their screens ----
 
 /** What someone is told by on a screen: the color of its bar, and what it has on. */
-export type Known = { color: string; worn: Worn | undefined }
+export type Known = { color: string; worn: Worn | undefined; species?: Species }
 /** Someone's picture on a screen. */
-const portrait = (x: number, floor: number, { color, worn }: Known, isShut: boolean): void => {
+const portrait = (x: number, floor: number, { color, worn, species }: Known, isShut: boolean): void => {
+  // Only its head and shoulders are over the edge of the screen.
+  if (species !== undefined) return within(x - 7, 0, x + 7, floor, () => smallOwl(x - 7, floor + 5, species, { eyes: isShut ? 'shut' : 'open' }))
   r(x - 6, floor - 8, 12, 8, CLAY)
   if (worn === undefined) ownHat(x - 6, floor - 8, color)
   worn?.body(x - 6, floor - 8, floor)

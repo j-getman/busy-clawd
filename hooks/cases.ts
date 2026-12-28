@@ -2,6 +2,9 @@ import type { Shell } from '../types'
 import { nightcapOn } from './costumes'
 import { during, him, isIn, mug } from './idles'
 import { miniLegs, ownHat } from './minis'
+import { smallOwl } from './owlArt'
+import { wingOf } from './owl'
+import { skin } from './owlSkin'
 import type { Worn } from './minis'
 import { BLUE, body, CLAY, clicked, drawnBy, dressed, ease, eyes, GOLD, GRAY, HAND, hand, INK, LINE, miniEyes, paint, PALE, PAPER, pick, put, r, RED, stub, times } from './pixels'
 import type { Look, Part } from './pixels'
@@ -114,7 +117,7 @@ export const goesOff = (x: number, y: number, w: number, h: number, u: number): 
  * the one from his wardrobe on already he needs no other.
  */
 export const nightcap = (y: number, on: number): void => {
-  if (on <= 0 || dressed.hasNightcap === true) return
+  if (on <= 0 || dressed.hasNightcap === true || skin.isOwl) return
   nightcapOn(12, y - Math.round(34 * (1 - ease(on, 0, 1))))
   dressed.over?.()
 }
@@ -139,15 +142,19 @@ export const goodnight = (t: number, comes: number, cocoa: number, leaving: numb
   him({ squash, right: sip - has, look: isShut ? 'shut' : isAwake ? 'open' : 'none', ey: cap < 1 ? -2 * (1 - ease(cap, 0, 1)) : 0 })
   const y = 28 + Math.round(squash)
   // Heavy eyes: only the lower half of them.
-  if (!isShut && !isAwake && clicked.him?.(16, y + 4, 14) !== true) {
+  if (skin.isOwl) {
+    if (!isShut && !isAwake) eyes(16, y + 4, 'stir', 14)
+  } else if (!isShut && !isAwake && clicked.him?.(16, y + 4, 14) !== true) {
     dressed.face?.(16, y + 4, 14)
     ;[16, 30].forEach(x => (paint.isBlinking ? r(x - 1, y + 6, 4, 1, INK) : r(x, y + 6, 2, 2, INK)))
   }
   nightcap(y, cap)
   if (has <= 0) return
   const [a, b] = [38 - sip * 14, 48 - has * 13 - sip + nod]
+  // A wing goes behind what it holds, or all that would be seen is the wing.
+  if (skin.isOwl) hand(a + 5, b + 1)
   mug(a, b, t)
-  hand(a + 5, b + 1)
+  if (!skin.isOwl) hand(a + 5, b + 1)
 }
 
 /** Whether he is in the middle of a movement there that is worth drawing between one tenth of a second and the next. */
@@ -187,6 +194,11 @@ export const gaveOut = (u: number, hasFailed: boolean, hat: string, isBlinking: 
     const size = v > 0.6 ? 1 : 2
     if (v > 0 && v < 1) r(27 + i * 2 + Math.sin(v * 5) * 1.5, 30 - v * 9, size, size, LINE)
   })
+  if (skin.isOwl) {
+    smallOwl(nudge, 48, skin.helper, { eyes: shrug > 0.5 || isBlinking ? 'shut' : 'open', ex: u < 11 ? 1 : 0 })
+    if (u < 11) r(nudge + 10, isReaching ? 38 : 41, 5, 3, wingOf(skin.helper))
+    return
+  }
   miniLegs(nudge)
   ;[
     [0, top + 4 - 3 * shrug],

@@ -7,6 +7,8 @@ import { him, IDLES, isIn, turnedFace, turning } from './idles'
 import { attends, flying, heldPage, hisFace, holdsAt, isHolding, stage } from './mail'
 import type { Known, Place, Plane, Reading, Show, Staged } from './mail'
 import { miniLegs, ownHat, worn } from './minis'
+import { chin, owlHelper, startOwl } from './owl'
+import { skin, speciesOf } from './owlSkin'
 import { flopped, FULL_PAGE, napping, ON_BIG, ON_LAPTOP, ON_SMALL, onGiant, OVER_LID, zeds } from './nap'
 import type { Bed, Desk } from './nap'
 import { BLUE, body, CLAY, clicked, dressed, ease, eyes, GOLD, GRAY, GREEN, HAND, hand, HEIGHT, HELPER_WIDTH, INK, INSET, keys, LEFT, legs, LINE, miniEyes, MINT, MOST_HELPERS, paint, PALE, PAPER, pick, put, r, RED, stamp, stub, times, WIDTH, within } from './pixels'
@@ -78,7 +80,9 @@ export type Helper = { look?: number; wears?: Look; id: number; age: number; pla
 const HATS = [GOLD, GREEN, BLUE, RED, '#ee8fb4', MINT, '#a89af0', PALE] as const
 const hatOf = (id: number): string => pick(HATS, id)
 /** What an agent is told by: its color, and what its mini has on. */
-const knownBy = ({ helpers }: Crew, id: number): Known => ({ color: hatOf(id), worn: worn(helpers.find(one => one.id === id)?.wears) })
+const knownBy = ({ helpers }: Crew, id: number): Known =>
+  // Costumes are cut for Clawd and his minis, so an owl goes without.
+  skin.isOwl ? { color: hatOf(id), worn: undefined, species: speciesOf(id) } : { color: hatOf(id), worn: worn(helpers.find(one => one.id === id)?.wears) }
 /** Whether its work has already come to nothing. When several do at once, some only get to it a moment later. */
 const isCut = ({ cut, leaving = -1, reads }: Pick<Helper, 'cut' | 'leaving' | 'reads'>): boolean => cut !== undefined && leaving >= 0 && reads === undefined
 
@@ -226,7 +230,8 @@ const SCREENS: Record<ScreenAct, Screen> = {
     r(x, y, w, h, INK)
 
     // Where he isn't to have them all about, their faces have no place on his screen either.
-    if (room > 0 || allowed < MOST_HELPERS) {
+    // And an owl's calls would be too small to tell apart.
+    if (room > 0 || allowed < MOST_HELPERS || skin.isOwl) {
       // One column of bars while they fit, then two, then three. If that won't do, they go right up to the edges: a workflow
       // has up to 16 at work at once, and the lowest screen would be one short. Drawn coarsely they would run into those.
       const agents = everyAgent(crew)
@@ -527,8 +532,7 @@ const COMPUTER_LIST: readonly [Computer, ...Computer[]] = [
       stub(6, 36 + down - (pose.lift ?? 0))
       stub(33, 36 + down, true)
       body(10, 28 + down, 18 - down)
-      r(12, 46, 5, 2, HAND)
-      r(27, 46, 5, 2, HAND)
+      if (!skin.isOwl) [12, 27].forEach(q => r(q, 46, 5, 2, HAND))
       watch(17, 32 + down, pose)
       desk.keys()
       hand(36, (down ? 40 : 37) + (pose.low?.[1] ?? 0))
@@ -624,7 +628,7 @@ const hopsTwice = (t: number): void => {
     const u = (t - SPARKS[0]) / (SPARKS[1] - SPARKS[0])
     const spread = 1 - (1 - u) ** 2
     const sparks = [[-20, -8, GOLD], [-11, -15, GREEN], [0, -18, PALE], [11, -15, RED], [20, -8, GOLD]] as const
-    sparks.forEach(([dx, dy, color]) => r(23 + dx * spread, 28 + dy * spread, u > 0.7 ? 1 : 2, u > 0.7 ? 1 : 2, color))
+    sparks.forEach(([dx, dy, color]) => r(23 + dx * spread, (skin.isOwl ? 20 : 28) + dy * spread, u > 0.7 ? 1 : 2, u > 0.7 ? 1 : 2, color))
   }
   paint.drop -= up
   smiles(t, Math.min(4, up), Math.round(squash))
@@ -689,6 +693,7 @@ const helperAt = (left: number, helper: Helper, { color, worn: on }: Known, tiny
   // Drawn coarsely nothing of them could be made out. They still have their bars on his screen.
   const sitting = (): void => (paint.isCoarse ? undefined : tiny.forEach(one => tinyAt(one, hatOf(one.id))))
   if (isCut(helper)) {
+    skin.helper = speciesOf(id)
     gaveOut(helper.leaving ?? 0, cut === 'failed', color, isBlinking === true, on)
     return sitting()
   }
@@ -715,6 +720,10 @@ const helperAt = (left: number, helper: Helper, { color, worn: on }: Known, tiny
     const spread = 1 - (1 - u) ** 2
     const size = u > 0.6 ? 0.5 : 1
     ;([[-6, -4], [0, -7], [6, -4]] as const).forEach(([dx, dy]) => put(7 + Math.round(dx * spread * 2) / 2, 30 + Math.round(dy * spread * 2) / 2, size, size, GOLD))
+  }
+  if (skin.isOwl) {
+    paint.drop = down
+    return owlHelper(0, id, { isDown, isDone, isNodding, holds, grip: holds ? holdsAt(reads) : 41, up, stride, isBlinking: isBlinking === true })
   }
   // Only the helper jumps, not its laptop.
   paint.drop = down - up
@@ -821,6 +830,7 @@ export type Between = {
 export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, crew: Crew = ALONE, down = 0, idle?: Idle, isBlinking = false, between: Between = {}): Part[] => {
   paint.isBlinking = isBlinking
   paint.parts = []
+  if (skin.isOwl) startOwl()
   const { helpers, room } = crew
   const { cover, aloft = 1, isResting = false, leaving = 0, off = 0, cap = 1, cocoa = 1, show, planes = [], rung, guests = [{}, {}] } = between
   const his = room * HELPER_WIDTH
@@ -828,7 +838,7 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
   helpers.filter(isBeside).forEach(helper => helperAt(his - (helper.place + 1) * HELPER_WIDTH, helper, knownBy(crew, helper.id), (crew.tiny ?? []).filter(({ of }) => of === helper.id)))
   paint.origin = his + LEFT
   paint.drop = down
-  dress(between.outfit, between.cap)
+  dress(skin.isOwl ? undefined : between.outfit, between.cap)
   /** A screen he is only looking at: at rest, with a cursor waiting. */
   const resting = (x: number, y: number, w: number, h: number, what: Shown | undefined): void =>
     what === undefined ? blank(x, y, w, h, t) : what.act === 'zeds' ? zeds(x, y, w, h, what.t) : SCREENS[what.act](x, y, w, h, restOf(what), crew, t)
@@ -856,7 +866,8 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
   const isCalled = helpers.some(helper => isCut(helper) && isBeside(helper) && isIn(helper.leaving ?? 0, ...NOTICED))
 
   const thoughtAt = (beat: number, at: number, size: number): void => thought(computer === HOPPER && isFromRight(beat) ? 8 : 0, computerAt(computer).head, at, size)
-  const silly = between.silly && SILLIES[between.silly.which]
+  // An owl keeps its head level and thinks with a wing under its chin, and leaves the silly things to Clawd.
+  const silly = skin.isOwl ? undefined : between.silly && SILLIES[between.silly.which]
   const { t: into = 0, into: still = 1 } = between.silly ?? {}
   /** How he is meanwhile, on the way back from it to looking where he otherwise would. */
   const daft = (ex: number, ey: number): Required<Daft> => {
@@ -887,6 +898,7 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
       ...(staged && attending(staged)),
     })
     Object.assign(paint, { dip: 0, turned: 0, raised: [0, 0] })
+    if (skin.isOwl && scene === 'think') chin()
     if (silly !== undefined) silly.draw(into, { x: computer === HOPPER && isFromRight(beat) ? 8 : 0, y: computerAt(computer).head, size: aloft, front: computerAt(computer).front, into: still, plain: t })
     else if (scene === 'think') thoughtAt(beat, t, aloft)
   } else if (isScreenAct(scene)) {

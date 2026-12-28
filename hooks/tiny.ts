@@ -1,4 +1,6 @@
 import type { Cut } from '../types'
+import { owlet } from './owlArt'
+import { skin, speciesOf } from './owlSkin'
 import { CLAY, INK, put, times, within } from './pixels'
 
 /**
@@ -31,6 +33,7 @@ export const tinyAt = ({ id, age, seat, drop = 0, leaving, cut, isBlinking }: Ti
   const hop = leaving === undefined || isCut || leaving >= TINY_HOPS ? 0 : 3 * Math.sin((leaving / TINY_HOPS) * Math.PI)
   const x = SEAT[seat] ?? SEAT[0]
   const top = EDGE - 5 - Math.round(hop * 2) / 2 + Math.round(drop * 2) / 2 + (isBusy && t % 31 < 22 && Math.floor(t / 2) % 2 === 1 ? 0.5 : 0)
+  if (skin.isOwl) return within(x - 1, 0, x + 7, EDGE, () => owlet(x, top - 1, speciesOf(id), isBlinking === true || !isBusy))
   within(x - 1, 0, x + 7, EDGE, () => {
     put(x + 2, top - 2, 2, 1, color)
     put(x + 1, top - 1, 4, 1, color)

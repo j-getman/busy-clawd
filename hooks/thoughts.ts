@@ -1,5 +1,6 @@
 import type { Act } from '../types'
 import { during, isIn } from './idles'
+import { skin } from './owlSkin'
 import { BLUE, dressed, ease, GRAY, INK, LEFT, LINE, paint, PALE, pick, r, times, within } from './pixels'
 import type { Look } from './pixels'
 import { isTicked, pick as choose } from './repertoire'
@@ -50,7 +51,8 @@ const bubble = (x: number, y: number, size: number, dots: () => void, color: str
   trail(x, y, size, color)
   if (size >= 1) dots()
 }
-export const thought = (x: number, y: number, t: number, size: number): void => bubble(x, y, size, () => times(pick(DOTS, Math.floor(t / 8)), i => dot(x, y, i)))
+// An owl's head is higher and fills the middle, so its thought rises beside it.
+export const thought = (x: number, y: number, t: number, size: number): void => bubble(x + (skin.isOwl ? 14 : 0), y, size, () => times(pick(DOTS, Math.floor(t / 8)), i => dot(x + (skin.isOwl ? 14 : 0), y, i)))
 
 // ---- The silly ones ----
 
