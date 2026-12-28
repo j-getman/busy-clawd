@@ -1,4 +1,4 @@
-import { half, INK, paint, put, r } from './pixels'
+import { half, HELPER_WIDTH, INK, paint, put, r } from './pixels'
 import type { Part } from './pixels'
 import { BACK_HEAD, BEAK, BODY_FRONT, BODY_SIDE, FACE, FOLD_LEFT, FOLD_RIGHT, FOLD_SIDE, FOOT, HEAD, INKS, SMALL_ART, TIP, WING_CHIN, WING_UP } from './owlSprites'
 import type { Art, SmallArt } from './owlSprites'
@@ -8,7 +8,7 @@ import type { Species } from './owlSkin'
 /**
  * The owls. The pictures in `owlSprites.ts` have dots half the size of Clawd's pixels. The big one is a barn owl, 22 of his
  * pixels wide and 30 high, three quarters turned as it stands and facing us at its keyboard. A terminal has room for only a
- * quarter of that detail, so there is a plainer picture of him for one, of the same build.
+ * quarter of that detail, so there is another picture of him for one, drawn on its own grid.
  */
 
 type Block = readonly [x: number, y: number, width: number, height: number, ink: string]
@@ -201,6 +201,8 @@ export const blade = (from: readonly [number, number], to: readonly [number, num
 // ---- The barn owl ----
 
 export type Eyes = 'open' | 'shut' | 'happy' | 'half' | 'peek'
+/** A shut eye in a terminal: as dark as an open one, it would look wide awake. */
+const LID = '#7c4b3a'
 /** Each four dots by three, level and round, with one glint: slanted, they look cross. Shut, it is a calm level slit. */
 const EYE: Readonly<Record<Exclude<Eyes, 'peek'>, Art>> = {
   open: ['.EE.', 'E7EE', '.EE.'],
@@ -224,16 +226,49 @@ export type Owl = {
 /** Where the body, the head and the face are from the owl's left side, in each of the two ways it stands. */
 const PLACE = { side: { body: 1, head: 7, face: 2.5, feet: [11, 14.5] }, front: { body: 3.5, head: 5, face: 1.5, feet: [8.5, 12.5] } } as const
 
-const COARSE_WINGS = {
-  front: [['TT', 'TT', 'TT', 'TT', 'T.'], ['TT', 'TT', 'TT', 'TT', '.T']],
-  side: [['...TT', '..TTT', '.TTTT', '.TTT.', 'TTTT.', 'TTT..']],
-} as const
-/** The wings it has folded: one on the near side as it stands turned, and both as it faces us. */
+/*
+ * A terminal's picture is designed on its own grid: a dot of `quarters` is two of his pixels wide and four high, and a
+ * character is two dots each way with two colors at most. It faces us, the same on both sides, and only ever moves by whole
+ * characters, so its face never changes.
+ */
+
+/** Where `x` comes out at the left of a character. */
+const snapX = (x: number): number => {
+  const shift = half(paint.origin) - (skin.room ?? 0) * HELPER_WIDTH
+
+  return Math.round((x + shift) / 4) * 4 - shift
+}
+/** Where `y` comes out at the top of one. */
+const snapY = (y: number): number => Math.round((y + paint.drop) / 8) * 8 - paint.drop
+/** The top left of the big one in a terminal: its head is a row down, and two rows down when it has lain down to sleep. */
+export const coarseAt = (x: number, top: number): readonly [number, number] => [snapX(x - 2), snapY(top > 20 ? 16 : 8)]
+
+/** Dark rim, face, beak, breast and wing. */
+const COARSE_INKS: Readonly<Record<string, string>> = { R: '#8a574a', F: '#fdf8ec', B: '#d9913f', C: '#efd3a0', W: '#b77a55' }
+/** A heart of a face with its brow in a V, and under it the breast. Its eyes and wings are drawn over it. */
+const COARSE_BIG = ['..RRRRRRRRRR..', '.RFFFFRRFFFFR.', 'RFFFFFRRFFFFFR', 'RFFFFFBBFFFFFR', '.RFFFFFFFFFFR.', '..RRRRRRRRRR..', '..CCCCCCCCCC..', '..CCCCCCCCCC..', '..CCCCCCCCCC..', '....BB..BB....']
+/** One letter to a dot. */
+const coarse = (x: number, y: number, rows: readonly string[], inks: Readonly<Record<string, string>> = COARSE_INKS): void =>
+  rows.forEach((row, j) => {
+    for (const run of row.matchAll(/([^.])\1*/g)) r(x + run.index * 2, y + j * 4, run[0].length * 2, 4, inks[run[1] ?? ''] ?? INK)
+  })
+/** A wing put out level to something: from the body to there, in one row of characters. */
+export const coarseReach = (from: number, y: number, to: number, color: string): void => {
+  const end = snapX(to)
+  r(Math.min(from, end), y, Math.max(4, Math.abs(end - from)), 8, color)
+}
+/** A wing held up, a column of characters out from the body so that it is never taken for part of the head. */
+export const coarseRaise = (x: number, wide: number, side: 0 | 1, shoulder: number, high: number, color: string): void => {
+  const out = side === 1 ? x + wide : x - 4
+  r(out, shoulder - high, 4, high + 4, color)
+  r(side === 1 ? out - 4 : out, shoulder, 8, 8, color)
+}
+/** The wings it has folded: one on the near side as it stands turned, and both as it faces us. A terminal has it face us. */
 const folded = (x: number, top: number, isFront: boolean): Owner => {
   const owner = newOwner()
   if (paint.isCoarse) {
-    if (isFront) COARSE_WINGS.front.forEach((rows, i) => wing(owner, i === 0 ? 0 : 1, () => coarse(x + (i === 0 ? 2 : 18), top + 14, rows)))
-    else wing(owner, 0, () => coarse(x + 2, top + 14, COARSE_WINGS.side[0]))
+    const [left, high] = coarseAt(x, top)
+    ;([0, 1] as const).forEach(side => wing(owner, side, () => r(left + side * 24, high + 24, 4, 12, COARSE_INKS.W ?? INK)))
   } else if (isFront) [FOLD_LEFT, FOLD_RIGHT].forEach((art, i) => wing(owner, i === 0 ? 0 : 1, () => sprite(x + PLACE.front.body, top + 8.5, crowded(art))))
   else wing(owner, 0, () => sprite(x + PLACE.side.body, top + 8.5, crowded(FOLD_SIDE)))
 
@@ -245,10 +280,11 @@ export const owlEyes = (x: number, top: number, { eyes = 'open', ex = 0, ey = 0,
   if (Math.abs(turn) > 6) return
   const at = PLACE[isFront ? 'front' : 'side']
   if (paint.isCoarse) {
-    // Each one piece, two wide and four high, so that they are never lost. They stay put: a dot over and one would be on the edge.
-    ;(isFront ? [6, 16] : [8, 18]).forEach((q, i) => {
-      if (eyes === 'open' || (eyes === 'peek' && i === 1)) return r(x + q, top + 4, 2, 4, INK)
-      r(x + q - 1, top + 6, 4, eyes === 'happy' ? 2 : 1, INK)
+    // Two dots square with face all round. Shut, a lid under where it was, and higher up for a smile.
+    const [left, high] = coarseAt(x, top)
+    ;([6, 18] as const).forEach((q, i) => {
+      if (eyes === 'open' || (eyes === 'peek' && i === 1)) return r(left + q, high + 8, 4, 4, INK)
+      r(left + q - (i === 0 ? 2 : 0), high + (eyes === 'happy' ? 8 : 12), 6, 4, LID)
     })
     return
   }
@@ -259,16 +295,6 @@ export const owlEyes = (x: number, top: number, { eyes = 'open', ex = 0, ey = 0,
     sprite(left + q, top + 4.5 + near(ey), EYE[its])
   })
 }
-
-// ---- In a terminal ----
-
-const COARSE_INKS: Readonly<Record<string, string>> = { o: '#8a574a', t: '#b77a55', T: '#8a574a', f: '#fdf8ec', c: '#f7e6c8', b: '#d9a46a' }
-const COARSE_FRONT = ['...tttttt...', '..tffttfft..', '.tfffffffft.', '.tfffffffft.', '.tffffbffft.', '..tffffffft.', '...tttttt...', '...cccccc...', '...cccccc...', '...cccccc...', '...cccccc...', '....cccc....', '...Tccccc...', '....b..b....', '....b..b....']
-const COARSE_SIDE = ['....tttttt..', '...tffttfft.', '..tfffffffft', '..tfffffffft', '..tffffbffft', '...tffffffft', '....tttttt..', '...ttcccccc.', '....tccccccc', '....tccccccc', '.....cccccc.', '.....cccc...', '....cccc....', 'TT....b..b..', '......b..b..']
-const coarse = (x: number, y: number, rows: readonly string[]): void =>
-  rows.forEach((row, j) => {
-    for (const run of row.matchAll(/([^.])\1*/g)) r(x + run.index * 2, y + j * 2, run[0].length * 2, 2, COARSE_INKS[run[1] ?? ''] ?? INK)
-  })
 
 /** An owl that has been drawn: its wings, and the pieces that are its eyes, so that either can be changed. */
 export type Drawn = { owner: Owner; eyes: Part[] }
@@ -287,9 +313,9 @@ export const barnOwl = (x: number, top: number, how: Owl = {}): Drawn => {
   const isBack = Math.abs(turn) > 6
   let owner: Owner
   if (paint.isCoarse) {
-    const rows = isFront ? COARSE_FRONT : COARSE_SIDE
-    coarse(x, top, isBack ? rows.map(row => row.replace(/[fbc]/g, 't')) : isFootless ? rows.slice(0, -2) : rows)
-    owner = folded(x, top, isFront)
+    const [left, high] = coarseAt(x, top)
+    coarse(left, high, isBack ? COARSE_BIG.map(row => row.replace(/F/g, 'W').replace(/B(?=.*R)/g, 'W')) : COARSE_BIG)
+    owner = folded(x, top, true)
   } else {
     sprite(x + at.body, top + 8.5, crowded(isFront ? BODY_FRONT : BODY_SIDE))
     owner = folded(x, top, isFront)
@@ -311,15 +337,28 @@ export const barnOwl = (x: number, top: number, how: Owl = {}): Drawn => {
 
 /** How high one of them is, ears, feet and all. */
 export const heightOf = (species: Species): number => SMALL_ART[species].art.length / 2
-/** What a terminal knows each by. */
-const COATS: Readonly<Record<Species, readonly [dark: string, light: string]>> = {
-  snowy: ['#aeb3bd', '#f7f7f3'],
-  tawny: ['#6f3f2a', '#c08350'],
-  burrowing: ['#5d4632', '#dcc39c'],
-  horned: ['#4a3324', '#d68e4c'],
-  little: ['#554636', '#c9b597'],
-  sawWhet: ['#7a452c', '#f6efe0'],
+/**
+ * What a terminal knows each by, with one bold mark apiece: `D` its darker color, `L` its face and breast, `P` white, `B`
+ * beak and feet, `W` its folded wings. Ear tufts, all white, long legs, a round brown disc, a pale brow, and a white blaze.
+ */
+const HEAD_TOP = ['.DDDDDD.', 'DDDDDDDD']
+/** Its eyes go in the upper of these, with no rim there, so that each has a character of its own. */
+const FACE_ROWS = ['LLLLLLLL', 'LLLBBLLL']
+const BREAST = ['LLLLLLLL', '..B..B..']
+type Coat = { dark: string; light: string; rows: readonly string[] }
+const COATS: Readonly<Record<Species, Coat>> = {
+  // Not quite white, or there would be nothing of it on a white screen.
+  snowy: { dark: '#e4e8ef', light: '#e4e8ef', rows: [...HEAD_TOP, ...FACE_ROWS, ...BREAST] },
+  tawny: { dark: '#7a4a2e', light: '#c08350', rows: ['..DDDD..', '.DDDDDD.', ...FACE_ROWS, '.DDDDDD.', '..DDDD..'] },
+  burrowing: { dark: '#5d4632', light: '#dcc39c', rows: [...HEAD_TOP, ...FACE_ROWS, '..L..L..', '..L..L..'] },
+  horned: { dark: '#4a3324', light: '#d68e4c', rows: ['DD....DD', 'DDDDDDDD', ...FACE_ROWS, ...BREAST] },
+  little: { dark: '#554636', light: '#a8957c', rows: ['DDDDDDDD', 'PPPPPPPP', ...FACE_ROWS, ...BREAST] },
+  sawWhet: { dark: '#93532f', light: '#f6efe0', rows: ['DDDPPDDD', 'DDDPPDDD', ...FACE_ROWS, ...BREAST] },
 }
+const inksOf = ({ dark, light }: Coat): Readonly<Record<string, string>> => ({ D: dark, L: light, P: '#fdf8ec', B: '#d9913f', W: dark === light ? '#b9bfca' : dark })
+/** The top left of a small one in a terminal. */
+export const smallAt = (x: number, floor: number): readonly [number, number] => [snapX(x), snapY(floor - 24)]
+
 /** A small one's plumage, for its wings at work. */
 export const plumage = (species: Species): Plumage => {
   const [edge, shade, main, lit] = SMALL_WINGS[species]
@@ -361,18 +400,14 @@ export const smallOwl = (x: number, floor: number, species: Species, { eyes = 'o
   const top = floor - heightOf(species) + give
   const owner = newOwner()
   if (paint.isCoarse) {
-    // Twelve wide and a plain head, with the two colors it is known by.
-    const [dark, light] = COATS[species]
-    const high = Math.round(floor - top)
-    r(x + 2, top, 10, 2, dark)
-    r(x, top + 2, 14, 7, dark)
-    r(x + 2, top + 2, 10, 7, light)
-    r(x + 4, top + 9, 6, high - 11, dark)
-    r(x + 4, top + 9, 6, high - 13, light)
-    ;[2, 10].forEach((q, i) => wing(owner, i === 0 ? 0 : 1, () => r(x + q, top + 9, 2, high - 11, dark)))
-    if (species === 'horned') [0, 12].forEach(q => r(x + q, top - 2, 2, 4, dark))
-    ;[3, 9].forEach(q => (eyes === 'shut' || eyes === 'happy' ? r(x + q - 1, top + 5, 4, 1, INK) : r(x + q, top + 4, 2, 4, INK)))
-    ;[3, 9].forEach((q, i) => r(x + q, floor - 2, 2, stride === i + 1 ? 1 : 2, INKS.c ?? INK))
+    const coat = COATS[species]
+    const inks = inksOf(coat)
+    const [left, high] = smallAt(x, floor)
+    coarse(left, high, coat.rows, inks)
+    // Long legs leave no room for wings lower down.
+    const at = species === 'burrowing' ? 8 : 16
+    ;([0, 1] as const).forEach(i => wing(owner, i, () => r(left + i * 14, high + at, 2, species === 'tawny' ? 4 : 8, inks.W ?? INK)))
+    ;[2, 12].forEach(q => (eyes === 'shut' || eyes === 'happy' ? r(left + q, high + 8, 2, 2, LID) : r(left + q, high + 8, 2, 4, INK)))
 
     return owner
   }
@@ -404,7 +439,7 @@ const BRIGHT: Readonly<Record<string, Art>> = Object.fromEntries(['Y', 'O'].map(
 
 /** A tiny owlet, 6 wide and 7 high, for an agent of an agent. */
 export const owlet = (x: number, top: number, species: Species, isShut: boolean): void => {
-  const [dark, light] = COATS[species]
+  const { dark, light } = COATS[species]
   r(x + 1, top, 4, 1, dark)
   r(x, top + 1, 6, 4, dark)
   put(x + 0.5, top + 5, 5, 1, dark)

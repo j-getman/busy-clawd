@@ -85,7 +85,7 @@ test('it has both its eyes in a terminal, of either make, wherever it looks', ()
     try {
       for (let computer = 0; computer < COMPUTERS; computer++) {
         const parts = asOwl(() => frame('code', 12, computer, shown, ALONE))
-        const eyes = new Set(parts.filter(([, , w, h, color]) => color === INK && w === 2 && h === 4).map(([x]) => x))
+        const eyes = new Set(parts.filter(([, , w, h, color]) => color === INK && w === 4 && h === 4).map(([x]) => x))
         expect([style, computer, eyes.size]).toEqual([style, computer, 2])
         expect(cells(parts, 0, style).length).toBe(6)
       }

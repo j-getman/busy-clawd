@@ -1,4 +1,4 @@
-import { barnOwl, blade, FOOT, heightOf, newEyes, owlEyes, owners, plumage, smallOwl, sprite, TIPS, wing, WING_CHIN, WINGS_UP } from './owlArt'
+import { barnOwl, blade, coarseAt, coarseRaise, coarseReach, FOOT, heightOf, newEyes, owlEyes, owners, plumage, smallAt, smallOwl, sprite, TIPS, wing, WING_CHIN, WINGS_UP } from './owlArt'
 import type { Drawn, Eyes, Owl, Owner } from './owlArt'
 import { skin, speciesOf } from './owlSkin'
 import type { Species } from './owlSkin'
@@ -26,6 +26,11 @@ const EYES: Readonly<Record<Look, Eyes>> = { open: 'open', shut: 'shut', happy: 
 const wingUp = (isRight: boolean, high: number): void => {
   if (at === undefined) return
   const { x, body, owner } = at
+  if (paint.isCoarse) {
+    const [left, top] = coarseAt(x, body - ABOVE)
+
+    return wing(owner, isRight ? 1 : 0, () => coarseRaise(left, 28, isRight ? 1 : 0, top + 24, high > 0.5 ? 16 : 8, BARN.shade))
+  }
   wing(owner, isRight ? 1 : 0, () => sprite(x + (isRight ? 18 : -4), body + 3 - Math.round(high * 8), WINGS_UP[isRight ? 1 : 0]))
 }
 
@@ -57,7 +62,10 @@ const stub = (x: number, y: number, isRight: boolean): void => {
   else lift()
 }
 /** His legs are drawn from where his are, which is a pixel higher than they begin. */
-const feet = (x: number, y: number): void => [8, 13].forEach(q => (paint.isCoarse ? r(x + q - 2, y - 1, 2, 5, BARN.lit) : sprite(Math.round(x + q) - 1, Math.round(y) - 1, FOOT)))
+const feet = (x: number, y: number): void => {
+  // In a terminal they are part of its picture.
+  if (!paint.isCoarse) [8, 13].forEach(q => sprite(Math.round(x + q) - 1, Math.round(y) - 1, FOOT))
+}
 
 /** What a hand does, a wing does: it reaches from the shoulder to there, and is no longer folded. */
 const hand = (x: number, y: number): void => {
@@ -69,6 +77,12 @@ const hand = (x: number, y: number): void => {
     const isRight = left + 2 > its + 12
     // Its right one is under its chin.
     if (skin.isMusing === true && isRight) return
+    if (paint.isCoarse) {
+      const [edge, high] = coarseAt(its, body - ABOVE)
+      // Over its own body there is nothing to reach for.
+      if (left + 2 > edge && left + 2 < edge + 28) return
+      return wing(owner, isRight ? 1 : 0, () => coarseReach(edge + (isRight ? 24 : 4), high + 24, isRight ? left + 4 : left, BARN.shade))
+    }
     const from: readonly [number, number] = [its + (isRight ? 16 : 6), body + 3]
     // Further than a wing reaches, it stays folded.
     if (Math.abs(left - from[0]) + Math.abs(top - from[1]) >= 45) return
@@ -99,14 +113,20 @@ const eyes = (left: number, y: number, look: Look): void => {
 export const chin = (): void => {
   if (at === undefined) return
   const { x, body: top, owner } = at
-  wing(owner, 1, () => (paint.isCoarse ? r(x + 12, top + 2, 8, 4, BARN.wing) : sprite(x + 10, top + 0.5, WING_CHIN)))
+  wing(owner, 1, () => {
+    if (!paint.isCoarse) return sprite(x + 10, top + 0.5, WING_CHIN)
+    // Up its side and in under its chin.
+    const [left, high] = coarseAt(x, top - ABOVE)
+    r(left + 24, high + 24, 4, 12, BARN.shade)
+    r(left + 16, high + 24, 8, 4, BARN.shade)
+  })
 }
 
 const OWL: Figure = { body, stub, legs: feet, hand, eyes }
 
 /** Has whatever is drawn from here on be the owl, or Clawd again. */
 export const wearOwl = (isOwl: boolean, species: typeof skin.species = {}): void => {
-  Object.assign(skin, { isOwl, species, isSeated: false, isMusing: false, beside: 0, hi: undefined, mini: undefined })
+  Object.assign(skin, { isOwl, species, isSeated: false, isMusing: false, beside: 0, room: 0, hi: undefined, mini: undefined })
   skinned.as = isOwl ? OWL : undefined
   owners.length = 0
 }
@@ -147,6 +167,10 @@ const BROAD = 4.5
 export const reachTo = (owner: Owner, x: number, floor: number, species: Species, side: 0 | 1, to: readonly [number, number]): void =>
   wing(owner, side, () => {
     const colors = plumage(species)
+    if (paint.isCoarse) {
+      const [left, high] = smallAt(x, floor)
+      return coarseReach(left + (side === 1 ? 14 : 2), high + 16, to[0] + (side === 1 ? 2 : 0), colors.shade)
+    }
     blade(shoulder(x, floor, species, side), to, BROAD, colors)
     if ((skin.beside ?? 0) > 3) return
     // Two feathers make its point.
@@ -159,5 +183,9 @@ export const raise = (owner: Owner, x: number, floor: number, species: Species, 
   const [, top] = shoulder(x, floor, species, side)
   const [from, way] = side === 1 ? [x + 11, 1] : [x + 2.5, -1]
   // From the outside of its shoulder and more out than up, so that it is never across its face.
-  wing(owner, side, () => blade([from, top], [from + way * 5.5, top - 1 - high], BROAD, plumage(species)))
+  wing(owner, side, () => {
+    if (!paint.isCoarse) return blade([from, top], [from + way * 5.5, top - 1 - high], BROAD, plumage(species))
+    const [left, up] = smallAt(x, floor)
+    coarseRaise(left, 16, side, up + 16, 8, plumage(species).shade)
+  })
 }

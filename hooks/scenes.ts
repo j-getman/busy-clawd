@@ -835,7 +835,7 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
   const { cover, aloft = 1, isResting = false, leaving = 0, off = 0, cap = 1, cocoa = 1, show, planes = [], rung, guests = [{}, {}] } = between
   const his = room * HELPER_WIDTH
   const isBeside = ({ place, isHidden }: Helper): boolean => place <= room - 1 && isHidden !== true
-  if (skin.isOwl) skin.beside = helpers.filter(isBeside).length
+  if (skin.isOwl) Object.assign(skin, { room, beside: helpers.filter(isBeside).length })
   helpers.filter(isBeside).forEach(helper => helperAt(his - (helper.place + 1) * HELPER_WIDTH, helper, knownBy(crew, helper.id), (crew.tiny ?? []).filter(({ of }) => of === helper.id)))
   paint.origin = his + LEFT
   paint.drop = down

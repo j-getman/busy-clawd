@@ -12,7 +12,7 @@ A small Clawd who stands on Claude Code's message box and acts out what Claude i
 
 In this fork, a pixel barn owl stands on the message box in Clawd's place. It is the default. To have Clawd instead, type `/clawd`, pick **Animations**, and set **Character** to **Clawd**. Nothing about him has changed.
 
-The owl's pixels are half the size of Clawd's, which is one screen pixel each at 150% scaling. A terminal gets a plainer picture of the same build. The app limits how much a drawing can hold, so with two or more helpers out the owls lose some of their finest specks, and with four or five most of their markings.
+The owl's pixels are half the size of Clawd's, which is one screen pixel each at 150% scaling. A terminal gets its own drawing, made for its character grid: a front view that moves only by whole characters, and helpers told apart by one bold mark each. The app limits how much a drawing can hold, so with two or more helpers out the owls lose some of their finest specks, and with four or five most of their markings.
 
 - Its wings are its hands. Each owl has two, and one that is typing, holding, waving or under its chin is not folded on its side as well.
 - The owl takes his seat at the same five computers and does what he does: it types with a wing, holds one under its chin to think, turns its head away, naps on the keys, and answers a click.

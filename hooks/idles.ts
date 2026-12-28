@@ -1,3 +1,4 @@
+import { coarseAt } from './owlArt'
 import { skin } from './owlSkin'
 import { BLUE, body, CLAY, dressed, ease, edge, eyes, GOLD, GRAY, GREEN, HAND, hand, INK, legs, LINE, paint, PALE, PAPER, pick, put, r, RED, skinned, stub, times, within } from './pixels'
 import type { Look } from './pixels'
@@ -512,6 +513,12 @@ export const IDLES: readonly Pastime[] = [
       // An owl's head is narrower than his, and a little to the right.
       const [left, right] = skin.isOwl ? [6, 2] : [0, 0]
       const headphones = (): void => {
+        if (skin.isOwl && paint.isCoarse) {
+          // Over the top of its head and down either side, clear of its face.
+          const [x, top] = coarseAt(12, y - 10)
+          r(x + 4, top - 4, 20, 4, GRAY)
+          return [x - 4, x + 28].forEach(side => r(side, top + 8, 4, 12, PALE))
+        }
         r(12 + left, y - 1, 24 - left - right, 2, GRAY)
         r(10 + left, y, 2, 4, GRAY)
         r(36 - right, y, 2, 4, GRAY)

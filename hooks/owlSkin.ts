@@ -13,6 +13,8 @@ export const skin: {
   isOwl: boolean
   /** How many helpers stand beside it, for a crowd is drawn with less detail. */
   beside?: number
+  /** For how many there is room beside it, which says where a terminal's characters fall. */
+  room?: number
   /** Sitting at a computer, where the barn owl faces us. */
   isSeated?: boolean
   /** Its right wing is under its chin, so it is not on the keys as well. */
