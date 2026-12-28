@@ -6,11 +6,11 @@ import type { Access } from './keeper'
 import { speciesForType } from './owlSkin'
 import type { Species } from './owlSkin'
 
-/** Who is at the desk, which is picked in the wardrobe: Clawd, unless it is the owl. */
+/** Who is at the desk, which is picked in the wardrobe: the owl in this fork, unless it is Clawd. */
 export type Character = 'clawd' | 'owl'
 export const CHARACTERS = [
-  ['clawd', 'Clawd'],
   ['owl', 'Owl'],
+  ['clawd', 'Clawd'],
 ] as const
 
 const character = atom({ plugin: 'busy-clawd', key: 'character' } as const, null as Character | null)
