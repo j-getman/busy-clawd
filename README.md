@@ -12,10 +12,12 @@ A small Clawd who stands on Claude Code's message box and acts out what Claude i
 
 In this fork, a pixel barn owl stands on the message box in Clawd's place. It is the default. To have Clawd instead, type `/clawd`, pick **Animations**, and set **Character** to **Clawd**. Nothing about him has changed.
 
-The owl's pixels are half the size of Clawd's, which is one screen pixel each at 150% scaling. A terminal gets its own drawing, made for its character grid: a front view that moves only by whole characters, and helpers told apart by one bold mark each. The app limits how much a drawing can hold, so with two or more helpers out the owls lose some of their finest specks, and with four or five most of their markings.
+The owl's pixels are half the size of Clawd's, which is one screen pixel each at 150% scaling. **Look**, under **Character**, offers four drawings of it: **Field** (the default), **Facet**, **Woodcut** and **Velvet**. A terminal gets its own drawing, made for its character grid: a front view that moves only by whole characters, in the look's colours.
+
+The app limits how much a drawing can hold. With two or more helpers out the finest specks may be merged away, with three or more the helpers are drawn plainly (two flat tones, no outline or feather lines), and in the busiest scenes with five a few of the smallest dots can go.
 
 - Its wings are its hands. Each owl has two, and one that is typing, holding, waving or under its chin is not folded on its side as well.
-- The owl takes his seat at the same five computers and does what he does: it types with a wing, holds one under its chin to think, turns its head away, naps on the keys, and answers a click.
+- It does everything he does, with owl moves: at the desk it types on a keyboard beside its own monitor, holds a wing under its chin to think, swivels its head, naps on the keys, and answers a click. [Action by action](docs/owl-parity.md).
 - Each subagent gets an owl of its own, by the kind of agent it is:
 
 | Kind of agent | Owl |
@@ -28,7 +30,7 @@ The owl's pixels are half the size of Clawd's, which is one screen pixel each at
 | anything else | saw-whet |
 
   A subagent whose kind wasn't heard of gets one by the number of its place instead.
-- It wears no costumes, and leaves the silly thinks and the moonwalk's hat, glove and shoes to Clawd. What you dressed him in is still there when you switch back.
+- It wears no costumes, so the moonwalk is done without the hat, glove and shoes. What you dressed him in is still there when you switch back.
 - The install commands below are for the original, which has no owl. To run this fork, clone it and start `claude --plugin-dir .` in its folder.
 
 The owl is an addition to [samyin999's busy-clawd](https://github.com/samyin999/busy-clawd), whose work everything here stands on.
@@ -194,7 +196,7 @@ Mods run code with your permissions, so here is the whole list:
 - that the conversation is being compacted, and whether that worked, or that another one takes its place, such as after `/clear`
 - how full your account's usage windows are and when they start over: after an error that says a limit was reached, and while he waits, when that time comes, after `/clear`, a reload or a message you stopped. Until then he follows your computer's clock, and whether it counts to 12 or 24
 - that the app lost his drawing, so that he can come back
-- what you picked in the wardrobe. He saves the names of those things, how many minis there may be, whether he always moves, what he is made of in a terminal, whether he comes to its classic layout, which animations you ticked or unticked, and which way he last turned up and last waited for usage, and looks up nothing else
+- what you picked in the wardrobe. He saves the names of those things, how many minis there may be, whether he always moves, what he is made of in a terminal, whether he comes to its classic layout, which animations you ticked or unticked, and which way he last turned up and last waited for usage, which character and look you chose, and looks up nothing else
 - what you scheduled there: the names of those things, their times, and what you skipped or changed by hand since. Only then does he follow your computer's clock. Until you pick something he also looks at the date, for his Santa hat
 - the ids of commands and workflows running in the background, and whether each one finished, failed or was stopped. When something there ends or has news, Claude Code writes itself a note, and only the id and the status at the top of it are looked at
 - in a terminal: the working word beside Claude Code's spinner, such as `Noodling`, the name your terminal gives itself (`TERM`, `TERM_PROGRAM` and `VTE_VERSION`), whether colors are turned off there (`NO_COLOR` and `FORCE_COLOR`), where there is something above the message box, but never what it says, and, when you type `/clawd`, whether screen reader mode is on
@@ -258,6 +260,7 @@ GitHub runs both on Windows, Mac and Linux for every pull request. Tests take `t
 | `hooks/style.ts` | what he is made of in a terminal |
 | `hooks/spent.ts`, `nap.ts`, `bar.ts`, `usage.ts` | out of usage: the three things he does, the clock, and waking up |
 | `hooks/owl.ts`, `owlArt.ts`, `owlSkin.ts` | the owl: what stands in for each piece of Clawd, how it is drawn, and which owl a helper is |
+| `hooks/owlDesk.ts` | the owl at its monitor and keyboard |
 | `hooks/owlSprites.ts` | the owls' pictures, a letter for each dot |
 | `hooks/character.ts` | whether it is Clawd or the owl, and the kind of each subagent |
 | `hooks/clawd.tsx` | draws each frame and hears clicks |
