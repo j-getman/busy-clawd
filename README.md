@@ -10,8 +10,11 @@ A small Clawd who stands on Claude Code's message box and acts out what Claude i
 
 ## The owl (this fork)
 
-This fork adds a second character, a pixel barn owl. To have it, type `/clawd`, pick **Animations**, and set **Character** to **Owl**. Clawd is what you get until you do, and nothing about him has changed.
+In this fork, a pixel barn owl stands on the message box in Clawd's place. It is the default. To have Clawd instead, type `/clawd`, pick **Animations**, and set **Character** to **Clawd**. Nothing about him has changed.
 
+The owl's pixels are half the size of Clawd's, which is one screen pixel each at 150% scaling. A terminal gets a plainer picture of the same build. The app limits how much a drawing can hold, so with two or more helpers out the owls lose some of their finest specks, and with four or five most of their markings.
+
+- Its wings are its hands. Each owl has two, and one that is typing, holding, waving or under its chin is not folded on its side as well.
 - The owl takes his seat at the same five computers and does what he does: it types with a wing, holds one under its chin to think, turns its head away, naps on the keys, and answers a click.
 - Each subagent gets an owl of its own, by the kind of agent it is:
 
@@ -255,6 +258,7 @@ GitHub runs both on Windows, Mac and Linux for every pull request. Tests take `t
 | `hooks/style.ts` | what he is made of in a terminal |
 | `hooks/spent.ts`, `nap.ts`, `bar.ts`, `usage.ts` | out of usage: the three things he does, the clock, and waking up |
 | `hooks/owl.ts`, `owlArt.ts`, `owlSkin.ts` | the owl: what stands in for each piece of Clawd, how it is drawn, and which owl a helper is |
+| `hooks/owlSprites.ts` | the owls' pictures, a letter for each dot |
 | `hooks/character.ts` | whether it is Clawd or the owl, and the kind of each subagent |
 | `hooks/clawd.tsx` | draws each frame and hears clicks |
 | `hooks/cells.ts` | turns a frame into characters for the terminal |
