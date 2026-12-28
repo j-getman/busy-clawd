@@ -4,6 +4,8 @@ Everything Clawd does, and what the owl does in his place. Listed from the code;
 
 To see one idle, arrival, computer or silly think on purpose: type `/clawd`, pick **Animations**, and choose **Only this one**. Those marked "extra" must be ticked there first.
 
+A raised wing is spread, feathers and all, and faces you. A wing that holds something is half folded round it.
+
 The table describes the desktop app. The terminal has a smaller owl; its differences are at the end.
 
 ## At work
@@ -24,7 +26,7 @@ The table describes the desktop app. The terminal has a smaller owl; its differe
 | No connection (`stuck`) | Keeps trying | Types and waits, signal on its monitor | Lose the connection |
 | Refusal | Shakes his head | Swivels its head | Claude says no |
 | Compacting (`compact`) | Hops on a soft laptop | Hops on it and flaps | `/compact` |
-| Finished (`done`, cheer "Hops twice") | Two hops and sparks | Two hops, wings out | A response ends |
+| Finished (`done`, cheer "Hops twice") | Two hops and sparks | Two hops, flapping | A response ends |
 | Command left running | A small terminal stays on | The same, beside the owl | Run a command in the background |
 | Screen off, desk put away, ducking behind the box | Transitions between scenes | The same, with the owl | Change of scene |
 | Classic terminal layout: rising and sinking | Comes and goes | The same | `/clawd on` |
@@ -61,12 +63,12 @@ About every 40 seconds while waiting.
 | `stroll` Goes for a little stroll | Walks | Steps talon by talon |
 | `sneeze` Sneezes | Jolts | Jolts |
 | `balance` Balances on one side | Leans on one leg | On one talon, wings out |
-| `ball` Bounces a ball | Pats it | Pats it with a wing |
+| `ball` Bounces a ball | Pats it | Pats it with a half folded wing |
 | `sprout` Watches a sprout grow | Watches | Watches |
 | `music` Listens to music | Headphones | Owl-sized headphones, head bob |
 | `leaf` Catches a leaf on his head | Catches it | Catches it |
 | `peek` Hides, then peeks | Ducks, one eye up | Ducks, one eye up |
-| `scratch` Scratches his head | Hand to head | Wing tip to head |
+| `scratch` Scratches his head | Hand to head | Tip of a half folded wing to its head |
 | `turn` Turns round | Shows his back | Shows the back of its head |
 | `bubble` Blows a bubble | From his mouth | From its beak |
 | `sweep` Sweeps up | Broom | Broom in its wing |
@@ -79,7 +81,7 @@ When a session starts.
 
 | Arrival | Owl |
 |---|---|
-| `climb` Climbs up | Grips the edge with its wing tips |
+| `climb` Climbs up | Spreads its wings along the edge |
 | `drop` Drops in | Drops and lands |
 | `switch` Switches on | The same |
 | `lift` Comes up in a lift | The same |
