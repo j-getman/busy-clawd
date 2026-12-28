@@ -6,17 +6,23 @@
 export const SPECIES = ['snowy', 'tawny', 'burrowing', 'horned', 'little', 'sawWhet'] as const
 export type Species = (typeof SPECIES)[number]
 
+/** The ways the owls can be drawn. */
+export const LOOKS = ['field', 'facet', 'woodcut', 'velvet'] as const
+export type OwlLook = (typeof LOOKS)[number]
+
 /** What a click asks of someone just now: how high a wing is raised, from 0 to 1, whether he is glad, and whether he only peeks. */
 export type Hi = { wave: number; glad: boolean; peek?: boolean }
 
 export const skin: {
   isOwl: boolean
+  look?: OwlLook
+  /** How high each of its feet is off the ground, and how far each has slid, while it is drawn. */
+  step?: readonly [number, number]
+  slid?: readonly [number, number]
   /** How many helpers stand beside it, for a crowd is drawn with less detail. */
   beside?: number
   /** For how many there is room beside it, which says where a terminal's characters fall. */
   room?: number
-  /** Sitting at a computer, where the barn owl faces us. */
-  isSeated?: boolean
   /** Its right wing is under its chin, so it is not on the keys as well. */
   isMusing?: boolean
   /** The species of each helper whose kind of agent is known, by its number. */

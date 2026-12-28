@@ -1,6 +1,6 @@
 import type { EngineInterface } from 'claude-code'
 
-import { characterNow, CHARACTERS, keepCharacter, lookAtCharacter } from './character'
+import { characterNow, CHARACTERS, keepCharacter, keepLook, lookAtCharacter, lookAtLook, lookNow, OWL_LOOKS } from './character'
 import { lookAtChoices } from './choices'
 import { CLASSIC, classicNow, keepClassic, lookAtClassic } from './classic'
 import { lookAgain } from './closet'
@@ -22,15 +22,18 @@ export type Setting = { title: string; aside?: string; hint?: string; more?: str
 type SettingOf<T> = Omit<Setting, 'choices'> & {
   id: string
   only?: 'terminal'
+  /** Whether it is asked just now, if not always. */
+  when?: () => Promise<boolean>
   options: readonly (readonly [is: T, name: string])[]
   now: () => Promise<T>
   keep: (to: T) => Promise<void>
   look: () => Promise<void>
 }
 /** One of them in the list, whatever there is to choose from. */
-type AnySetting = Pick<SettingOf<unknown>, 'only' | 'look'> & { shown: () => Promise<Setting> }
-const settingOf = <T extends string | number>({ id, only, options, now, keep, look, ...said }: SettingOf<T>): AnySetting => ({
+type AnySetting = Pick<SettingOf<unknown>, 'only' | 'when' | 'look'> & { shown: () => Promise<Setting> }
+const settingOf = <T extends string | number>({ id, only, when, options, now, keep, look, ...said }: SettingOf<T>): AnySetting => ({
   ...(only !== undefined && { only }),
+  ...(when !== undefined && { when }),
   look,
   shown: async () => {
     const chosen = await now()
@@ -48,6 +51,15 @@ function settings($: EngineInterface): readonly AnySetting[] {
       now: () => characterNow($),
       keep: who => keepCharacter($, who),
       look: () => lookAtCharacter($),
+    }),
+    settingOf({
+      id: 'look',
+      title: 'Look',
+      when: async () => (await characterNow($)) === 'owl',
+      options: OWL_LOOKS,
+      now: () => lookNow($),
+      keep: which => keepLook($, which),
+      look: () => lookAtLook($),
     }),
     settingOf<number>({
       id: 'company',
@@ -92,9 +104,10 @@ function settings($: EngineInterface): readonly AnySetting[] {
 }
 /** Those that are asked here, as they are now, for the window. */
 export async function settingsNow($: EngineInterface, isTerminal: boolean): Promise<readonly Setting[]> {
-  const asked = settings($).filter(({ only }) => only === undefined || isTerminal)
+  const here = settings($).filter(({ only }) => only === undefined || isTerminal)
+  const isAsked = await Promise.all(here.map(({ when }) => when?.() ?? true))
 
-  return Promise.all(asked.map(({ shown }) => shown()))
+  return Promise.all(here.filter((_, i) => isAsked[i]).map(({ shown }) => shown()))
 }
 /** Takes over whatever was picked, in this session or another: what they wear, what is ticked, and every setting. */
 export async function lookAtPicked($: EngineInterface): Promise<void> {

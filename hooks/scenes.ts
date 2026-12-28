@@ -8,10 +8,11 @@ import { attends, flying, heldPage, hisFace, holdsAt, isHolding, stage } from '.
 import type { Known, Place, Plane, Reading, Show, Staged } from './mail'
 import { miniLegs, ownHat, worn } from './minis'
 import { chin, owlHelper, startOwl } from './owl'
+import { glassOf, owlDesk } from './owlDesk'
 import { skin, speciesOf } from './owlSkin'
-import { flopped, FULL_PAGE, napping, ON_BIG, ON_LAPTOP, ON_SMALL, onGiant, OVER_LID, zeds } from './nap'
+import { flopped, FULL_PAGE, napping, ON_BIG, ON_LAPTOP, nodding, ON_SMALL, onGiant, OVER_LID, zeds } from './nap'
 import type { Bed, Desk } from './nap'
-import { BLUE, body, CLAY, clicked, dressed, ease, eyes, GOLD, GRAY, GREEN, HAND, hand, HEIGHT, HELPER_WIDTH, INK, INSET, keys, LEFT, legs, LINE, miniEyes, MINT, MOST_HELPERS, paint, PALE, PAPER, pick, put, r, RED, stamp, stub, times, WIDTH, within } from './pixels'
+import { BLUE, body, CLAY, clicked, dressed, ease, eyes, GOLD, GRAY, GREEN, HAND, hand, HEIGHT, HELPER_WIDTH, INK, INSET, keys, LEFT, legs, LINE, miniEyes, MINT, MOST_HELPERS, onMini, paint, PALE, PAPER, pick, put, r, RED, stamp, stub, times, WIDTH, within } from './pixels'
 import type { Look as Eyes, Part } from './pixels'
 import type { Kind, Turn } from './repertoire'
 import { SILLIES, thought } from './thoughts'
@@ -327,7 +328,12 @@ const blank = (x: number, y: number, w: number, h: number, t: number): void => {
  * and `low` how far below the keys each hand has gone, the left one first.
  */
 type Hands = 'type' | 'scroll' | 'try'
-type Pose = { t: number; beat: number; aside: boolean; isThinking?: boolean; isPressing?: boolean; ex?: number | undefined; ey?: number; look?: Eyes | undefined; lift?: number; low?: readonly [number, number]; hands: Hands | 'still'; screen: (x: number, y: number, w: number, h: number) => void }
+type Pose = {
+  /** For the owl: its head gone down and turned, a wing up on either side, its wings off the keys, and a hop. */
+  dip?: number
+  turned?: number
+  arms?: readonly [number, number]
+  t: number; beat: number; aside: boolean; isThinking?: boolean; isPressing?: boolean; ex?: number | undefined; ey?: number; look?: Eyes | undefined; lift?: number; low?: readonly [number, number]; hands: Hands | 'still'; screen: (x: number, y: number, w: number, h: number) => void }
 
 /** Which stub is down: 0 the left, 1 the right, -1 neither. */
 const tapOf = ({ hands, beat, isPressing }: Pose): number => {
@@ -397,7 +403,31 @@ type Draw = (pose: Pose, desk: Desk) => void
  * him at it, and `bed` is how he sleeps on it once he is out of usage, which may depend on the key he stood on.
  */
 export type Computer = Turn & { head: number; front: number; place: Place; desk: Desk; bed: (isRight: boolean) => Bed; draw: (pose: Pose) => void }
-const computer = (about: Omit<Computer, 'draw'>, draw: Draw): Computer => ({ ...about, draw: pose => draw(pose, about.desk) })
+/** Whether it is the owl at a desk of its own, which there is room for anywhere but in a terminal. */
+const isOwlDesk = (): boolean => skin.isOwl && !paint.isCoarse
+const computer = (about: Omit<Computer, 'draw'>, draw: Draw): Computer => ({ ...about, draw: pose => (isOwlDesk() ? owlSits(about.id, pose) : draw(pose, about.desk)) })
+/** The owl doing what he would at that computer. */
+const owlSits = (id: string, pose: Pose): void => {
+  // Where he hops from key to key, so does it, with a flap.
+  const [lasts, again] = id !== 'giant' || pose.hands === 'still' ? [0, Infinity] : HOPS[pose.hands]
+  const beat = pose.beat % again
+  const u = beat < lasts ? (beat % 8) / 8 : 1
+  const hop = u < 0.75 ? Math.sin((u / 0.75) * Math.PI) * 3 : 0
+  owlDesk(id, {
+    tap: tapOf(pose),
+    eyes: pose.look === 'stir' ? 'half' : (pose.look ?? (paint.isBlinking ? 'shut' : 'open')),
+    aside: pose.aside,
+    ex: (pose.ex ?? 0) + paint.lean,
+    ey: (pose.ey ?? 0) - (pose.isThinking === true ? 1 : 0),
+    dip: pose.dip ?? 0,
+    turned: pose.turned ?? 0,
+    isMusing: skin.isMusing === true,
+    arms: [Math.max(pose.arms?.[0] ?? 0, paint.shrug), Math.max(pose.arms?.[1] ?? 0, paint.shrug, pose.lift ?? 0)],
+    low: pose.low,
+    hop: Math.round(hop * 2) / 2,
+    screen: pose.screen,
+  })
+}
 const COMPUTER_LIST: readonly [Computer, ...Computer[]] = [
   // Right up against it, one stub on the keys.
   computer(
@@ -843,11 +873,14 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
   /** A screen he is only looking at: at rest, with a cursor waiting. */
   const resting = (x: number, y: number, w: number, h: number, what: Shown | undefined): void =>
     what === undefined ? blank(x, y, w, h, t) : what.act === 'zeds' ? zeds(x, y, w, h, what.t) : SCREENS[what.act](x, y, w, h, restOf(what), crew, t)
-  const covering = (now: Pose['screen']): Pose['screen'] => (x, y, w, h) => {
+  /** The owl's monitor is half the size, so what is on it is drawn half as big. */
+  const onIts = (draw: Pose['screen']): Pose['screen'] => (isOwlDesk() ? (x, y, w, h) => onMini(x, y, () => draw(0, 0, w * 2, h * 2)) : draw)
+  const covering = (screen: Pose['screen']): Pose['screen'] => (x, y, w, h) => {
+    const now = onIts(screen)
     if (cover === undefined) now(x, y, w, h)
     else {
       const edge = y + Math.round(h * cover.by)
-      within(x, edge, x + w, y + h, () => resting(x, y, w, h, cover.from))
+      within(x, edge, x + w, y + h, () => onIts((...box) => resting(...box, cover.from))(x, y, w, h))
       within(x, y, x + w, edge, () => now(x, y, w, h))
     }
     // A message comes down over his work, and his work over it again.
@@ -859,16 +892,17 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
   }
 
   const hisBeat = show?.keys ?? between.beat
-  const staged = show && stage(show, computerAt(computer).place, computer === HOPPER && isFromRight(hisBeat ?? 0), id => knownBy(crew, id))
+  const place = isOwlDesk() ? { ...computerAt(computer).place, glass: glassOf(computerAt(computer).id) } : computerAt(computer).place
+  const staged = show && stage(show, place, computer === HOPPER && isFromRight(hisBeat ?? 0), id => knownBy(crew, id))
   /** While he is at a message he has eyes and hands for nothing else. */
   const attending = ({ ex, ey, isAside: aside, look, lift, low }: Staged): Partial<Pose> => ({ ex, ey, aside, look, lift, low, hands: show?.keys === undefined ? 'still' : 'type' })
 
   // He glances across when the work of one beside him comes to nothing.
   const isCalled = helpers.some(helper => isCut(helper) && isBeside(helper) && isIn(helper.leaving ?? 0, ...NOTICED))
 
-  const thoughtAt = (beat: number, at: number, size: number): void => thought(computer === HOPPER && isFromRight(beat) ? 8 : 0, computerAt(computer).head, at, size)
-  // An owl keeps its head level and thinks with a wing under its chin, and leaves the silly things to Clawd.
-  const silly = skin.isOwl ? undefined : between.silly && SILLIES[between.silly.which]
+  const thoughtAt = (beat: number, at: number, size: number): void => thought(computer === HOPPER && !isOwlDesk() && isFromRight(beat) ? 8 : 0, isOwlDesk() ? 28 : computerAt(computer).head, at, size)
+  // An owl thinks with a wing under its chin, unless it is at one of the silly things.
+  const silly = between.silly && SILLIES[between.silly.which]
   const { t: into = 0, into: still = 1 } = between.silly ?? {}
   /** How he is meanwhile, on the way back from it to looking where he otherwise would. */
   const daft = (ex: number, ey: number): Required<Daft> => {
@@ -885,14 +919,13 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
     const beat = hisBeat ?? 0
     const { dip, lean, turned, arms, offKeys, ex, ey, look } = daft(0, 0)
     if (silly !== undefined) Object.assign(paint, { dip, lean, turned: Math.round(turned), raised: arms })
-    skin.isSeated = true
-    skin.isMusing = scene === 'think'
+    skin.isMusing = scene === 'think' && silly === undefined
     computerAt(computer).draw({
       t,
       beat,
       hands: 'still',
       // He sits turned a little toward his screen, so any further and an eye would be off his face.
-      ...(silly !== undefined && { ex: Math.min(2, ex), ey, look, low: [14 * offKeys, 14 * offKeys] as const }),
+      ...(silly !== undefined && { ex: Math.min(2, ex), ey, look, low: [14 * offKeys, 14 * offKeys] as const, dip, turned, arms }),
       aside: isCalled,
       isPressing: off > 0 && off < 0.4,
       isThinking: scene === 'think',
@@ -901,14 +934,13 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
       ...(staged && attending(staged)),
     })
     Object.assign(paint, { dip: 0, turned: 0, raised: [0, 0] })
-    if (skin.isOwl && scene === 'think') chin()
+    if (skin.isOwl && !isOwlDesk() && scene === 'think' && silly === undefined) chin()
     if (silly !== undefined) silly.draw(into, { x: computer === HOPPER && isFromRight(beat) ? 8 : 0, y: computerAt(computer).head, size: aloft, front: computerAt(computer).front, into: still, plain: t })
     else if (scene === 'think') thoughtAt(beat, t, aloft)
   } else if (isScreenAct(scene)) {
     const tries = scene === 'stuck' ? trying(t, shown?.t ?? t, leaving) : undefined
     paint.lean += tries?.lean ?? 0
     paint.shrug = tries?.shrug ?? 0
-    skin.isSeated = true
     computerAt(computer).draw({
       t,
       beat: hisBeat ?? t,
@@ -955,10 +987,21 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
   } else if (scene === 'spent') goodnight(t, cap, cocoa, leaving, (rung ?? 0) > WAKES_AT)
   else if (scene === 'nap') {
     const page = shown?.act === 'zeds' ? shown.t : FULL_PAGE
-    const { bed, desk, place } = computerAt(computer)
-    napping(bed(isFromRight(hisBeat ?? 0)), desk, place.glass[0], covering((x, y, w, h) => zeds(x, y, w, h, page)), { t, rung, leaving }, between.clock)
+    const { id, bed, desk, place } = computerAt(computer)
+    const asleep = covering((x, y, w, h) => zeds(x, y, w, h, page))
+    if (isOwlDesk()) {
+      // Its head goes down as his does, and comes up again.
+      const { down, isShut } = nodding({ t, rung, leaving })
+      owlDesk(id, { tap: -1, eyes: isShut ? 'shut' : 'open', dip: Math.round(down * 8), screen: asleep })
+      if (between.clock !== undefined) clock(between.clock, bed(false).clock)
+    } else
+    napping(bed(isFromRight(hisBeat ?? 0)), desk, place.glass[0], asleep, { t, rung, leaving }, between.clock)
   } else if (scene === 'flop') flopped({ t, rung, leaving })
-  else if (scene === 'bar') atTheBar({ t, rung, leaving }, guests, between.clock)
+  else if (scene === 'bar') {
+    // Three owls and all that stands on the counter only fit as a crowd does.
+    if (skin.isOwl) skin.beside = Math.max(3, skin.beside ?? 0)
+    atTheBar({ t, rung, leaving }, guests, between.clock)
+  }
   else if (between.arriving !== undefined) arrive(between.arriving.which, between.arriving.t)
   else if (scene === 'compact') compacting(between.press ?? { n: Math.floor(t / ROUND), p: t % ROUND, up: 1, sat: 1 }, batchLine, isCalled)
   else {

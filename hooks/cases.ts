@@ -3,7 +3,7 @@ import { nightcapOn } from './costumes'
 import { during, him, isIn, mug } from './idles'
 import { miniLegs, ownHat } from './minis'
 import { smallOwl } from './owlArt'
-import { reachTo } from './owl'
+import { raise, reachTo } from './owl'
 import { skin } from './owlSkin'
 import type { Worn } from './minis'
 import { BLUE, body, CLAY, clicked, drawnBy, dressed, ease, eyes, GOLD, GRAY, HAND, hand, INK, LINE, miniEyes, paint, PALE, PAPER, pick, put, r, RED, stub, times } from './pixels'
@@ -197,6 +197,7 @@ export const gaveOut = (u: number, hasFailed: boolean, hat: string, isBlinking: 
   if (skin.isOwl) {
     const owner = smallOwl(nudge, 48, skin.helper, { eyes: shrug > 0.5 || isBlinking ? 'shut' : 'open', ex: u < 11 ? 1 : 0 })
     if (u < 11) reachTo(owner, nudge, 48, skin.helper, 1, [nudge + 15, isReaching ? 38 : 41])
+    else if (shrug > 0.5) ([0, 1] as const).forEach(side => raise(owner, nudge, 48, skin.helper, side, 1))
     return
   }
   miniLegs(nudge)
@@ -429,7 +430,8 @@ export const compacting = (press: Press, line: BatchLine, isCalled: boolean): vo
   const isSmiling = isGlad && isLast && p > upFrom + 1
   // Down at the line, after it to the left, and then at what has come in.
   const [ex, ey] = isCalled ? [-3, 0] : !isLeaving && !isOn ? [0, 3] : isLeaving || isLast ? [0, 0] : [isIn(p, 25, 30.5) ? -3 : 0, isIn(p, 18, RESTS) ? 2 : 0]
-  const arms = arc > 2 || (!isLeaving && isIn(up, 0.3, 1)) ? 2 : 0
+  // An owl flaps as it hops.
+  const arms = arc > 2 || (!isLeaving && isIn(up, 0.3, 1)) ? (skin.isOwl ? 5 : 2) : 0
   const give = isBreath || (isOn && sat >= 1 && p < 1.5 && p > 0) ? 1 : 0
   perched(Math.min(48, seatOn(flat) + drop), 3 * ease(sat, 0, 1) - Math.min(3, arc), air, isSmiling ? 'happy' : isOn && isIn(p, 7.5, upFrom + 1) ? 'shut' : 'open', ex, ey, arms, give)
 }

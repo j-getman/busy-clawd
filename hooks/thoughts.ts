@@ -1,5 +1,6 @@
 import type { Act } from '../types'
 import { during, isIn } from './idles'
+import { snapX, snapY } from './owlArt'
 import { skin } from './owlSkin'
 import { BLUE, dressed, ease, GRAY, INK, LEFT, LINE, paint, PALE, pick, r, times, within } from './pixels'
 import type { Look } from './pixels'
@@ -39,7 +40,7 @@ const dot = (x: number, y: number, i: number): void => r(x + 11 + i * 5, y - 16,
  * His thought, just above a head whose top is at `y`. `size` is how much of it is there, from 0 to 1, while it comes up from
  * his head or goes back. Its `dots` come and go one by one, unless there is something else in it.
  */
-const bubble = (x: number, y: number, size: number, dots: () => void, color: string = PALE): void => {
+const bubble = (x: number, y: number, size: number, dots: () => void, color: string = PALE, isAdrift = false): void => {
   const top = y - 20
   if (size > 0.45) {
     const across = Math.round(12 * ease(size, 0, 1)) * 2
@@ -48,15 +49,27 @@ const bubble = (x: number, y: number, size: number, dots: () => void, color: str
     r(left, top + 11 - tall, across, tall - 2, color)
     r(left + 2, top + 10 - tall, across - 4, tall, color)
   }
-  trail(x, y, size, color)
+  if (!isAdrift) trail(x, y, size, color)
   if (size >= 1) dots()
 }
-// An owl's head is higher and fills the middle, so its thought rises beside it.
 export const thought = (x: number, y: number, t: number, size: number): void => {
-  // Further out for an owl, whose head is wider, and further still in a terminal.
-  const [left, top] = [x + (skin.isOwl ? (paint.isCoarse ? 32 : 16) : 0), y - (skin.isOwl ? 5 : 0)]
+  const [left, top] = beside(x, y)
+  // A terminal has too few characters for a round one beside an owl, so there it is a plain strip on their grid.
+  if (skin.isOwl && paint.isCoarse) {
+    if (size <= 0) return
+    const [from, high] = [snapX(36), snapY(0)]
+    if (size > 0.5) r(from, high, 24, 8, PALE)
+    r(from - 4, high + 8, 4, 4, PALE)
+    if (size >= 1) times(pick(DOTS, Math.floor(t / 8)), i => r(from + 4 + i * 8, high + 4, 4, 4, INK))
+    return
+  }
   bubble(left, top, size, () => times(pick(DOTS, Math.floor(t / 8)), i => dot(left, top, i)))
 }
+/**
+ * Where a thought stands. An owl's head is higher and fills the middle, so its thought rises beside it: further out, and
+ * further still in a terminal.
+ */
+export const beside = (x: number, y: number): readonly [number, number] => [x + (skin.isOwl ? (paint.isCoarse ? 32 : 16) : 0), y - (skin.isOwl ? 5 : 0)]
 
 // ---- The silly ones ----
 
@@ -97,8 +110,9 @@ const bonks: Silly = {
     return { dip: 7 * down, ey: 1.5 * down, look: down > 0.5 ? 'shut' : 'open' }
   },
   // Every bonk knocks another dot into place.
-  draw: (t, { x, y, size, into, plain }) => {
-    if (into < 0.5) return thought(x, y, plain, size)
+  draw: (t, { x: at, y: over, size, into, plain }) => {
+    const [x, y] = beside(at, over)
+    if (into < 0.5) return thought(at, over, plain, size)
     const many = BONKS.filter(at => t >= at).length
     const hop = BONKS.reduce((sum, at) => sum + arc(t, at, at + 4), 0)
     bubble(x, y, size, () => times(Math.max(1, many), i => r(x + 11 + i * 5, y - 16 - (i === many - 1 ? hop * 2 : 0), 3, 3, INK)))
@@ -121,8 +135,9 @@ const spins: Silly = {
     return { turned: p < 0.5 ? p * 48 : (p - 1) * 48, ex: 0, ey: 0, feet: [step === 0 ? 1 : 0, step === 1 ? 1 : 0], offKeys: during(t, 0, 64) }
   },
   // His dots go round with him.
-  draw: (t, { x, y, size, into, plain }) => {
-    if (into < 0.5) return thought(x, y, plain, size)
+  draw: (t, { x: at, y: over, size, into, plain }) => {
+    const [x, y] = beside(at, over)
+    if (into < 0.5) return thought(at, over, plain, size)
     const gone = turnedBy(t) * 18
     bubble(x, y, size, () => within(x + 8, y - 20, x + 28, y - 10, () => times(4, i => r(x + 5 + ((i * 6 + gone + 6) % 24), y - 16, 3, 3, INK))))
   },
@@ -143,7 +158,8 @@ const juggles: Silly = {
 
     return { arms: [throws(0), throws(1)], ex: 2.4 * has * wave(t, FLIES * 2), ey: -1, offKeys: during(t, 0, 78) }
   },
-  draw: (t, { x, y, size, into }) => {
+  draw: (t, { x: at, y: over, size, into }) => {
+    const [x, y] = beside(at, over)
     const has = during(t, 0, 78, 7) * into
     bubble(x, y, size * (1 - has), () => times(3, i => dot(x, y, i)))
     if (has === 0) return
@@ -180,9 +196,10 @@ const tangles: Silly = {
   lasts: 74,
   words: /^(Noodling|Bamboozling|Canoodling|Discombobulating|Unravell?ing|Reticulating|Wrangling|Finagling|Fiddle-faddling|Slithering)$/i,
   pose: t => ({ lean: 1.4 * during(t, 26, 50, 3) * wave(t - 26, 8), ex: isIn(t, 4, 12) ? 3 : isIn(t, 12, 20) ? -3 : 2 * during(t, 24, 52, 3) * wave(t - 26, 8), ey: isIn(t, 4, 24) ? 1 : 0, look: isIn(t, 30, 33) || isIn(t, 46, 50) ? 'shut' : 'open' }),
-  draw: (t, { x, y, size, front, into, plain }) => {
+  draw: (t, { x: at, y: over, size, front, into, plain }) => {
+    const [x, y] = beside(at, over)
     const out = (ease(t, 3, 26) - ease(t, 52, 70)) * into
-    if (out === 0) return thought(x, y, plain, size)
+    if (out === 0) return thought(at, over, plain, size)
     // One dot after another is pulled out into the thread.
     bubble(x, y, size, () => times(Math.round(3 * (1 - Math.min(1, out * 1.6))), i => dot(x, y, i)))
     const [side, top] = paint.head
@@ -209,7 +226,8 @@ const blows: Silly = {
   still: 24,
   words: /^(Percolating|Fermenting|Leavening|Proofing|Billowing|Bloviating|Pontificating|Incubating|Hullaballooing)$/i,
   pose: t => ({ dip: PUFFS.reduce((sum, [from, to]) => sum - 1.4 * arc(t, from - 3, from + 1) + 1.6 * arc(t, from, to), 0) + 2 * arc(t, POPS, POPS + 6), ex: 1, ey: isIn(t, 2, POPS) ? -1 : 0, look: isIn(t, POPS, POPS + 4) ? 'shut' : 'open' }),
-  draw: (t, { x, y, size, into, plain }) => {
+  draw: (t, { x: at, y: over, size, into, plain }) => {
+    const [x, y] = beside(at, over)
     if (t >= POPS) {
       const late = t - POPS
       // Soft little pieces of it drift apart, and the next one is on its way.
@@ -219,11 +237,11 @@ const blows: Silly = {
           r(x + 18 + dx * far, Math.max(0, y - 11 + dy * far + late * 0.4), big, big, PALE)
         })
       }
-      return thought(x, y, plain, size * mix(1, ease(t, POPS + 7, POPS + 17), into))
+      return thought(at, over, plain, size * mix(1, ease(t, POPS + 7, POPS + 17), into))
     }
     // Called away, he lets the air out as it goes back into his head.
     const full = (PUFFS.reduce((sum, [from, to]) => sum + ease(t, from, to), 0) / 3) * into * size
-    if (full === 0) return thought(x, y, plain, size)
+    if (full === 0) return thought(at, over, plain, size)
     const there = ease(size, 0, 1)
     const quivers = t > PUFFS[2][1] ? 0.6 * wave(t, 3) * into : 0
     const across = 2 * Math.round(12 * there + 9 * full + quivers)
@@ -258,7 +276,8 @@ const rains: Silly = {
     const cloud = (color: string, dots: number): void => {
       const hump = Math.min(y - 20, Math.round(3 * dark))
       if (size >= 1 && hump > 0) r(x + 12, y - 20 - hump, 9, hump, color)
-      bubble(x, y, size, () => times(dots, i => dot(x, y, i)), color)
+      // Over an owl its two small ones would be on its face.
+      bubble(x, y, size, () => times(dots, i => dot(x, y, i)), color, skin.isOwl)
     }
     cloud(PALE, Math.round(3 * (1 - Math.min(1, dark * 2))))
     // Beside a wide hat the two small ones rise further to the left.

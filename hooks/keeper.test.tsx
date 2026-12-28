@@ -143,7 +143,7 @@ test('every setting in the list is taken over from another session, and each of 
   const { $, store } = session()
   const chosen = async (isTerminal: boolean): Promise<string[]> => (await settingsNow($, isTerminal)).map(({ choices }) => choices.filter(({ isChosen }) => isChosen).map(({ key }) => key).join())
   await lookAtFirst($)
-  expect(await chosen(true)).toEqual(['character-owl', 'company-5', 'movement-system', 'style-auto', 'classic-off'])
+  expect(await chosen(true)).toEqual(['character-owl', 'look-field', 'company-5', 'movement-system', 'style-auto', 'classic-off'])
   for (const [key, value] of Object.entries({ character: 'clawd', company: 1, movement: 'always', style: 'blocks', classic: 'on' })) store.set(key, { value, version: 1 })
   await lookAtPicked($)
   expect(await chosen(true)).toEqual(['character-clawd', 'company-1', 'movement-always', 'style-blocks', 'classic-on'])

@@ -3,7 +3,7 @@ import type { EngineInterface, On } from 'claude-code'
 
 import type { Everyone, Look, Shown } from '../types'
 import { cells, inked } from './cells'
-import { characterNow } from './character'
+import { characterNow, lookNow } from './character'
 import type { Run, Style } from './cells'
 import { favouritesNow, forgetLook, isSameEveryone, pickedNow, saveLook, SEASONAL, wearOn, wornNow } from './closet'
 import { CREWS } from './crews'
@@ -168,7 +168,7 @@ const once = (key: string, draw: () => Figure): Figure => {
   return figure
 }
 /** What is kept of an owl's drawings is apart from what is kept of Clawd's. */
-const cast = (): string => (skin.isOwl ? 'owl/' : '')
+const cast = (): string => (skin.isOwl ? `owl/${skin.look ?? 'field'}/` : '')
 const himIn = (look: Look): Figure => once(cast() + idOf(look), () => figureOf(standing(look)))
 /** A mini, standing, at its real size, with its own left side at `origin`. */
 const miniStanding = (look: Look, who: number, origin = 0): readonly Part[] => {
@@ -351,7 +351,7 @@ export function hangWardrobe(on: On): void {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     // Who is drawn in here, and whom the other drawings have to be of.
     const isOwl = (await characterNow($)) === 'owl'
-    wearOwl(isOwl, Object.fromEntries(SEATS.map(one => [one, SPECIES[(one + SPECIES.length - 1) % SPECIES.length] ?? 'sawWhet'])))
+    wearOwl(isOwl, Object.fromEntries(SEATS.map(one => [one, SPECIES[(one + SPECIES.length - 1) % SPECIES.length] ?? 'sawWhet'])), await lookNow($))
     const worns = await wornNow($)
     // Costumes are Clawd's, so there is nothing to show of them on an owl. What he had on is still there for him.
     const now = isOwl ? NOBODY : worns

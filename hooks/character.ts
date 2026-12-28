@@ -4,7 +4,7 @@ import type { EngineInterface } from 'claude-code'
 import { holds, keeper, oneOf } from './keeper'
 import type { Access } from './keeper'
 import { speciesForType } from './owlSkin'
-import type { Species } from './owlSkin'
+import type { OwlLook, Species } from './owlSkin'
 
 /** Who is at the desk, which is picked in the wardrobe: the owl in this fork, unless it is Clawd. */
 export type Character = 'clawd' | 'owl'
@@ -28,6 +28,29 @@ export async function characterNow($: EngineInterface): Promise<Character> {
 }
 export async function lookAtCharacter($: EngineInterface): Promise<void> {
   await kept.lookAgain(held($))
+}
+
+/** How the owls are drawn, which is asked only while it is the owl. */
+export const OWL_LOOKS = [
+  ['field', 'Field'],
+  ['facet', 'Facet'],
+  ['woodcut', 'Woodcut'],
+  ['velvet', 'Velvet'],
+] as const
+const look = atom({ plugin: 'busy-clawd', key: 'look' } as const, null as OwlLook | null)
+export const lookFrom: (kept: unknown) => OwlLook = oneOf<OwlLook>(OWL_LOOKS)
+const keptLook = keeper({ from: lookFrom })
+function heldLook($: EngineInterface): Access<OwlLook> {
+  return holds($, 'look', () => read($, look), latest => update($, look, latest))
+}
+export async function keepLook($: EngineInterface, which: OwlLook): Promise<void> {
+  await keptLook.keep(heldLook($), lookFrom(which))
+}
+export async function lookNow($: EngineInterface): Promise<OwlLook> {
+  return keptLook.soFar(heldLook($))
+}
+export async function lookAtLook($: EngineInterface): Promise<void> {
+  await keptLook.lookAgain(heldLook($))
 }
 
 /**

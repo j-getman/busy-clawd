@@ -1,3 +1,4 @@
+import { clings } from './owl'
 import { skin } from './owlSkin'
 import { body, dressed, ease, eyes, GRAY, GREEN, HAND, INK, legs, LINE, MINT, paint, PALE, PAPER, r, RED, stub, within } from './pixels'
 import type { Look } from './pixels'
@@ -13,7 +14,7 @@ import { dress } from './wardrobe'
 /** Up and down again, once. */
 const arc = (t: number, from: number, to: number): number => (t <= from || t >= to ? 0 : Math.sin(((t - from) / (to - from)) * Math.PI))
 const along = (t: number, from: number, to: number): number => Math.min(1, Math.max(0, (t - from) / (to - from)))
-const tallest = (): number => dressed.hat?.tall ?? (skin.isOwl ? 10 : 0)
+const tallest = (): number => dressed.hat?.tall ?? (skin.isOwl ? 8 : 0)
 /** Far enough down for nothing of him to show, whatever he has on his head. */
 const hidden = (): number => 20 + tallest()
 
@@ -48,7 +49,7 @@ const climbsUp = (t: number): void => {
       paint.drop -= down
     }
   }
-  if (grip > 0) [6, 37].forEach(x => r(x, 48 - grip, 5, 3, HAND))
+  if (grip > 0) [6, 37].forEach(x => (skin.isOwl ? clings(x, grip) : r(x, 48 - grip, 5, 3, HAND)))
 }
 
 const dropsIn = (t: number): void => {

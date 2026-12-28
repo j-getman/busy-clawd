@@ -143,6 +143,9 @@ const isShutAt = (t: number): boolean => isIn(t, 9, JERKS) || t >= DROPS
 /** How much of that is left as he gets up again. */
 const stillDown = ({ rung = 0, leaving = 0 }: Moment): number => (1 - ease(rung, LIFTS, IS_UP)) * (1 - ease(leaving, 0, 1))
 
+/** How far the owl's head is down on its desk, from 0 to 1, and whether its eyes are shut. */
+export const nodding = (moment: Moment): { down: number; isShut: boolean } => ({ down: downAt(moment.t) * stillDown(moment), isShut: (moment.rung ?? 0) < IS_UP - 2 ? isShutAt(moment.t) : isIn(moment.rung ?? 0, LOOKS + 5, LOOKS + 7) })
+
 type Box = readonly [x: number, y: number, w: number, h: number]
 /**
  * Where he falls asleep: his body as he sits or stands there, `up`, and as he lies, `down`, which is always the same box; how

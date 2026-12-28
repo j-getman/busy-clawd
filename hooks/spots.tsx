@@ -1,6 +1,6 @@
 import type { EngineInterface, RenderElement, RenderInput } from 'claude-code'
 
-import { characterNow, speciesNow } from './character'
+import { characterNow, lookNow, speciesNow } from './character'
 import { columnsFor, ROWS } from './cells'
 import { chosenNow } from './choices'
 import { classicNow, visitNow } from './classic'
@@ -34,7 +34,7 @@ const roomFor = (floatColumns: number, gutter: number): number => {
 async function owlProps($: EngineInterface) {
   if ((await characterNow($)) !== 'owl') return {}
 
-  return { isOwl: true, species: await speciesNow($, mindNow().team.agents) }
+  return { isOwl: true, look: await lookNow($), species: await speciesNow($, mindNow().team.agents) }
 }
 
 /** Beside the message box, or nothing if there is no place for him there. */
