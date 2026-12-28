@@ -8,6 +8,28 @@ A small Clawd who stands on Claude Code's message box and acts out what Claude i
 
 > Fan-made. Not made, endorsed or supported by Anthropic. Clawd and the Claude logo belong to Anthropic.
 
+## The owl (this fork)
+
+This fork adds a second character, a pixel barn owl. To have it, type `/clawd`, pick **Animations**, and set **Character** to **Owl**. Clawd is what you get until you do, and nothing about him has changed.
+
+- The owl takes his seat at the same five computers and does what he does: it types with a wing, holds one under its chin to think, turns its head away, naps on the keys, and answers a click.
+- Each subagent gets an owl of its own, by the kind of agent it is:
+
+| Kind of agent | Owl |
+|---|---|
+| Explore, search | snowy |
+| Plan | tawny |
+| general-purpose, worker | burrowing |
+| review, security, test | horned |
+| docs, writing, design | little |
+| anything else | saw-whet |
+
+  A subagent whose kind wasn't heard of gets one by the number of its place instead.
+- It wears no costumes, and leaves the silly thinks and the moonwalk's hat, glove and shoes to Clawd. What you dressed him in is still there when you switch back.
+- The install commands below are for the original, which has no owl. To run this fork, clone it and start `claude --plugin-dir .` in its folder.
+
+The owl is an addition to [samyin999's busy-clawd](https://github.com/samyin999/busy-clawd), whose work everything here stands on.
+
 ## Install
 
 **In the desktop app:** click **+** next to the message box, then **Plugins**, then **Add marketplace**. Enter `samyin999/busy-clawd`, then choose **Add plugin**.
@@ -163,6 +185,7 @@ Mods run code with your permissions, so here is the whole list:
 - the names of the tools Claude calls, and whether it is thinking, writing or using a tool. He follows only a few of them from start to finish: commands, subagents and messages to other sessions. The rest never pass through him, so they work exactly as they do without him
 - when a response starts and ends, what started it (you, a finished agent, news from something Claude watches, or a loop or reminder), and whether it was answered, refused or cut short, also by a no to a permission
 - the ids and status of subagents, which of them started which, and how each one ended
+- the kind of each subagent as it starts, such as `Explore`, only to pick its owl. What is kept for the session is its id and which owl that is, not the name of the kind, and nothing of what it was asked
 - that a request to Claude failed and is being tried again, and what kind of error ended a response
 - that a message is being sent or has arrived, and whether it is for one of Claude's own subagents: only the name it is sent to, whether it got there, and the first word of the note Claude Code puts around one that arrives are looked at, never what it says
 - that the conversation is being compacted, and whether that worked, or that another one takes its place, such as after `/clear`
@@ -231,6 +254,8 @@ GitHub runs both on Windows, Mac and Linux for every pull request. Tests take `t
 | `hooks/movement.ts` | whether he moves even if animations are turned off |
 | `hooks/style.ts` | what he is made of in a terminal |
 | `hooks/spent.ts`, `nap.ts`, `bar.ts`, `usage.ts` | out of usage: the three things he does, the clock, and waking up |
+| `hooks/owl.ts`, `owlArt.ts`, `owlSkin.ts` | the owl: what stands in for each piece of Clawd, how it is drawn, and which owl a helper is |
+| `hooks/character.ts` | whether it is Clawd or the owl, and the kind of each subagent |
 | `hooks/clawd.tsx` | draws each frame and hears clicks |
 | `hooks/cells.ts` | turns a frame into characters for the terminal |
 | `hooks/terminal.ts` | which look goes with which terminal |
