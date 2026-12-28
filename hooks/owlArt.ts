@@ -132,6 +132,12 @@ export const sprite = (x: number, y: number, art: Art, inks: Drawings['inks']): 
  * Puts one of the pictures by the middle of its owl, `x`, and what that stands on, `floor`. It is the barn owl's unless it
  * is one of the small ones.
  */
+/** Which of its spread pictures a wing takes, raised `lift` pixels: with both out it flaps and stretches, with one it waves. */
+export const spreadOf = (lift: number, isBoth: boolean): string => {
+  const step = (from: number, size: number, most: number): number => Math.max(0, Math.min(most, Math.floor((lift - from) / size + 0.001)))
+
+  return isBoth || lift < 5 ? `w${step(3, 1.2, 5)}` : `h${step(5, 2, 2)}`
+}
 export const piece = (key: string, x: number, floor: number, isSmall = false, isMirrored = false): void => {
   const { length } = paint.parts
   const { inks, pieces } = (SETS[skin.look ?? 'field'] ?? SETS.field)[isSmall ? 'small' : 'big']
@@ -222,13 +228,16 @@ const coarse = (x: number, y: number, rows: readonly string[], inks: Readonly<Re
 /** A wing put out level to something: from the body to there, in one row of characters. */
 export const coarseReach = (from: number, y: number, to: number, color: string): void => {
   const end = snapX(to)
-  r(Math.min(from, end), y, Math.max(4, Math.abs(end - from)), 8, color)
+  const long = Math.max(4, Math.abs(end - from))
+  r(Math.min(from, end), y, long, 8, color)
+  // Its flight feathers hang under the near half, so that it is a wing and not a stick.
+  const half_ = Math.max(4, Math.round(long / 8) * 4)
+  if (long >= 12) r(end < from ? from - half_ : from, y + 8, half_, 8, color)
 }
-/** A wing held up, a column of characters out from the body so that it is never taken for part of the head. */
+/** A wing held up: a broad triangle, wide at the shoulder and coming to its point up and out, clear of the head. */
 export const coarseRaise = (x: number, wide: number, side: 0 | 1, shoulder: number, high: number, color: string): void => {
-  const out = side === 1 ? x + wide : x - 4
-  r(out, shoulder - high, 4, high + 4, color)
-  r(side === 1 ? out - 4 : out, shoulder, 8, 8, color)
+  const rows = high > 8 ? [[-4, 12], [0, 12], [4, 12]] : [[-4, 12], [0, 12]]
+  rows.forEach(([from = 0, to = 0], i) => r(side === 1 ? x + wide + from : x - to, shoulder - i * 8, to - from, 8, color))
 }
 /** How far from where the barn owl's left side is said to be its middle is, and how high it stands. */
 export const MIDDLE = 11
@@ -243,9 +252,11 @@ export type Owl = {
   turn?: number
   /** Without its feet, such as when it is given them separately. */
   isFootless?: boolean
+  /** Facing us, as it does with a wing out, and not turned a little aside. */
+  isFront?: boolean
 }
 /** Its eyes alone, so that they can be drawn again shut. Where they are is where `barnOwl` was last told to draw it. */
-export const owlEyes = (x: number, top: number, { eyes = 'open', ex = 0, turn = 0 }: Owl): void => {
+export const owlEyes = (x: number, top: number, { eyes = 'open', ex = 0, turn = 0, isFront = false }: Owl): void => {
   if (Math.abs(turn) > 6) return
   if (paint.isCoarse) {
     // Two dots square with face all round. Shut, a lid under where it was, and higher up for a smile.
@@ -259,8 +270,9 @@ export const owlEyes = (x: number, top: number, { eyes = 'open', ex = 0, turn = 
   // A dot to either side at most, or one would be off its face.
   const look = Math.max(-0.5, Math.min(0.5, half(ex / 2 + turn / 2)))
   const [middle, floor] = [x + MIDDLE + look, top + TALL]
-  if (eyes !== 'peek') return piece(`eyes_${eyes}`, middle, floor)
-  peeks('eyes', middle, floor)
+  const name = isFront ? 'bEyes' : 'eyes'
+  if (eyes !== 'peek') return piece(`${name}_${eyes}`, middle, floor)
+  peeks(name, middle, floor)
 }
 /** One eye open, the other still shut. `name` is what the pictures of those eyes begin with. */
 export const peeks = (name: string, middle: number, floor: number): void => {
@@ -269,7 +281,15 @@ export const peeks = (name: string, middle: number, floor: number): void => {
 }
 
 /** An owl that has been drawn: its wings, and the pieces that are its head and eyes, so that any of them can be changed. */
-export type Drawn = { owner: Owner; eyes: Part[]; head: Part[]; moved: readonly [number, number] }
+export type Drawn = {
+  owner: Owner
+  eyes: Part[]
+  head: Part[]
+  moved: readonly [number, number]
+  /** What it stands with, but for its head, and how its eyes were last drawn. */
+  trunk: Part[]
+  look: () => void
+}
 /** Turns and bobs a head that is already drawn, to so far from where it was first drawn. */
 export const turnHead = (drawn: Drawn, x: number, y: number): void => {
   const [was, wasDown] = drawn.moved
@@ -299,6 +319,7 @@ export const barnOwl = (x: number, top: number, how: Owl = {}): Drawn => {
   const isBack = Math.abs(turn) > 6
   const owner = newOwner()
   let head: Part[] = []
+  let trunk: Part[] = []
   if (paint.isCoarse) {
     const [left, high] = coarseAt(x, top)
     coarse(left, high, isBack ? COARSE_BIG.map(row => row.replace(/F/g, 'W').replace(/B(?=.*R)/g, 'W')) : COARSE_BIG)
@@ -306,7 +327,9 @@ export const barnOwl = (x: number, top: number, how: Owl = {}): Drawn => {
   } else {
     const [middle, floor] = [x + MIDDLE, top + TALL]
     if (!isFootless) [0, 3.5].forEach(q => piece('foot', middle + q, floor))
+    const start = paint.parts.length
     piece('sBody', middle, floor)
+    trunk = paint.parts.slice(start)
     // The one on the far side is hidden behind it until it is put to work.
     wing(owner, 1, () => piece('sWing', middle, floor))
     const from = paint.parts.length
@@ -316,7 +339,33 @@ export const barnOwl = (x: number, top: number, how: Owl = {}): Drawn => {
   const { length } = paint.parts
   owlEyes(x, top, how)
 
-  return { owner, head, eyes: paint.parts.slice(length), moved: [0, 0] }
+  return { owner, head, trunk, eyes: paint.parts.slice(length), moved: [0, 0], look: () => owlEyes(x, top, how) }
+}
+/**
+ * Has a standing barn owl face us, which it does for as long as a wing is out: its body, both folded wings, head and eyes
+ * are drawn again from the front, where the others were. Its head is where it was turned to.
+ */
+export const faceFront = (drawn: Drawn, x: number, top: number, how: Owl): void => {
+  if (how.isFront === true || paint.isCoarse) return
+  how.isFront = true
+  const [middle, floor] = [x + MIDDLE, top + TALL]
+  const from = remove([...drawn.trunk, ...drawn.owner.has[0], ...drawn.owner.has[1], ...drawn.head, ...drawn.eyes])
+  const { length } = paint.parts
+  piece('fBody', middle, floor)
+  drawn.trunk = paint.parts.slice(length)
+  wing(drawn.owner, 0, () => piece('fFoldL', middle, floor))
+  wing(drawn.owner, 1, () => piece('fFoldR', middle, floor))
+  const start = paint.parts.length
+  if (Math.abs(how.turn ?? 0) > 6) piece('headBack', middle + 1, floor)
+  else piece('bHead', middle, floor)
+  drawn.head = paint.parts.slice(start)
+  const [dx, dy] = drawn.moved
+  drawn.moved = [0, 0]
+  turnHead(drawn, dx, dy)
+  const eyes = paint.parts.length
+  drawn.look()
+  drawn.eyes = paint.parts.slice(eyes)
+  if (from >= 0) paint.parts.splice(from, 0, ...paint.parts.splice(length))
 }
 
 // ---- The smaller ones ----

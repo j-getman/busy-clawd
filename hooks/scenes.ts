@@ -661,7 +661,8 @@ const hopsTwice = (t: number): void => {
     sparks.forEach(([dx, dy, color]) => r(23 + dx * spread, (skin.isOwl ? 18 : 28) + dy * spread, u > 0.7 ? 1 : 2, u > 0.7 ? 1 : 2, color))
   }
   paint.drop -= up
-  smiles(t, Math.min(4, up), Math.round(squash))
+  // An owl flaps all the way through: up, half way, level and half way again.
+  smiles(t, skin.isOwl && t < 23 ? pick([9, 8, 6.6, 8], t) : Math.min(4, up), Math.round(squash))
 }
 export const CHEER: Kind<Cheer> = {
   id: 'done',

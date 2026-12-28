@@ -1,5 +1,5 @@
 import { coarseAt } from './owlArt'
-import { gape } from './owl'
+import { gape, scratches } from './owl'
 import { skin } from './owlSkin'
 import { BLUE, body, CLAY, dressed, ease, edge, eyes, GOLD, GRAY, GREEN, HAND, hand, INK, legs, LINE, paint, PALE, PAPER, pick, put, r, RED, skinned, stub, times, within } from './pixels'
 import type { Look } from './pixels'
@@ -335,7 +335,9 @@ export const IDLES: readonly Pastime[] = [
     lasts: 36,
     draw: t => {
       const up = during(t, 3, 30, 8)
-      him({ look: up > 0.4 ? 'shut' : 'open', squash: -2.6 * up, left: 9 * up, right: 9 * up, lean: isIn(t, 13, 21) ? wave(t - 13, 8) : 0 })
+      // An owl stretches with its wings half open and low.
+      const high = skin.isOwl ? up * (5 + wave(t, 9)) : 9 * up
+      him({ look: up > 0.4 ? 'shut' : 'open', squash: -2.6 * up, left: high, right: high, lean: isIn(t, 13, 21) ? wave(t - 13, 8) : 0 })
     },
   },
   { id: 'tap', name: 'Taps his foot', lasts: 40, still: 18, draw: t => him({ feet: [0, 0, 0, isIn(t, 4, 36) && Math.floor(t / 2) % 2 === 1 ? 2 : 0], ex: isIn(t, 12, 28) ? 2 : 0 }) },
@@ -470,7 +472,7 @@ export const IDLES: readonly Pastime[] = [
     lasts: 56,
     draw: t => {
       const up = during(t, 3, 52, 6)
-      him({ feet: [3 * up, 3 * up, 0, 0], lean: 2 * up + during(t, 9, 46) * wave(t - 11, 11), left: 3 * up + up * wave(t, 11), right: 3 * up - up * wave(t, 11), ey: up > 0.5 ? 1 : 0 })
+      him({ feet: [3 * up, 3 * up, 0, 0], lean: 2 * up + during(t, 9, 46) * wave(t - 11, 11), left: (skin.isOwl ? 6 : 3) * up + (skin.isOwl ? 1.6 : 1) * up * wave(t, 11), right: (skin.isOwl ? 6 : 3) * up - (skin.isOwl ? 1.6 : 1) * up * wave(t, 11), ey: up > 0.5 ? 1 : 0 })
     },
   },
   {
@@ -483,12 +485,14 @@ export const IDLES: readonly Pastime[] = [
       const has = during(t, 0, 72, 4)
       const y = 45 - 13 * 4 * p * (1 - p) * has
       const isAt = isIn(t, 1, 71)
-      him({ ex: isAt ? 3 : 0, ey: isAt && y > 38 ? 2 : 0, right: (isIn(p, 0.3, 0.7) ? (skin.isOwl ? 5 : 1) : -2) * has })
+      him({ ex: isAt ? 3 : 0, ey: isAt && y > 38 ? 2 : 0, right: skin.isOwl ? 0 : (isIn(p, 0.3, 0.7) ? 1 : -2) * has })
       // It pops up from behind the message box, rolls to him, and goes back the same way.
       thing(() => {
         const at = 3.5 * (1 - during(t, 0, 72, 2))
         r(42 + 14 * (1 - has), y + at, 3, 3, RED)
         r(42 + 14 * (1 - has), y + at, 1, 1, PINK)
+        // An owl pats it with a wing curled over it.
+        if (skin.isOwl && has > 0.5) hand(isIn(p, 0.3, 0.7) ? 39 : 36, isIn(p, 0.3, 0.7) ? 34 : 40)
       })
     },
   },
@@ -590,7 +594,15 @@ export const IDLES: readonly Pastime[] = [
     id: 'scratch',
     name: 'Scratches his head',
     lasts: 36,
-    draw: t => him({ right: 9 * during(t, 2, 32) + (isIn(t, 7, 27) ? (skin.isOwl ? 5 : 1.5) * wave(t, 3) : 0), ex: isIn(t, 5, 28) ? 2 : 0, ey: isIn(t, 5, 28) ? -2 : 0 }),
+    draw: t => {
+      him({ right: skin.isOwl ? 0 : 9 * during(t, 2, 32) + (isIn(t, 7, 27) ? 1.5 * wave(t, 3) : 0), ex: isIn(t, 5, 28) ? 2 : 0, ey: isIn(t, 5, 28) ? -2 : 0 })
+      // An owl scratches with the tip of a half folded wing.
+      const up = during(t, 2, 32)
+      if (!skin.isOwl || up <= 0.3) return
+      if (up >= 0.9 && t % 6 < 3) scratches()
+      else if (up < 0.9) hand(28, 30)
+      else hand(36, 26)
+    },
   },
   {
     id: 'turn',

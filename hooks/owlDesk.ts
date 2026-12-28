@@ -1,5 +1,5 @@
 import { seated } from './owl'
-import { newOwl, peeks, piece, wing } from './owlArt'
+import { newOwl, peeks, piece, spreadOf, wing } from './owlArt'
 import type { Eyes } from './owlArt'
 import { skin } from './owlSkin'
 import { half, paint, put } from './pixels'
@@ -81,12 +81,13 @@ export const owlDesk = (computer: string, { tap, eyes, aside = false, ex = 0, ey
   // A click's wave swings the wing up and down, and so does whatever else lifts one.
   const wave = skin.hi?.wave ?? 0
   const lift: readonly [number, number] = [arms[0], Math.max(arms[1], wave * 9)]
-  /** The left (0) or right (1) wing: where `keys` has it, or `up`, or under its chin. */
-  const put1 = (side: 0 | 1, keys: string, up: string, isMirrored = false): void =>
+  const isBoth = lift[0] > 2 && lift[1] > 2
+  /** The left (0) or right (1) wing: where `keys` has it, or spread, or under its chin. */
+  const put1 = (side: 0 | 1, keys: string): void =>
     wing(owner, side, () => {
       if (side === 1 && isMusing && lift[1] <= 2) return piece(`${at}Chin`, MIDDLE, floor + dy / 2)
-      // Up, it flaps a little with how high it is asked for.
-      if (lift[side] > 2) return piece(up, MIDDLE, floor + within2((7 - lift[side]) / 3, 1.5), false, isMirrored)
+      // Up, it flaps with how high it is asked for.
+      if (lift[side] > 2) return piece(`${spreadOf(lift[side], isBoth)}${side === 0 ? 'L' : 'R'}`, MIDDLE, floor)
       piece(keys, MIDDLE, floor + within2(low[side] / 4, 3))
     })
   if (way === 'turned') {
@@ -94,12 +95,12 @@ export const owlDesk = (computer: string, { tap, eyes, aside = false, ex = 0, ey
     wing(owner, 1, () => piece(`aFar${frame}`, MIDDLE, floor + within2(low[1] / 4, 3) - (arms[0] > 2 || arms[1] > 2 ? 2 : 0)))
     wing(owner, 0, () => {
       if (isMusing) return piece('aChin', MIDDLE, floor + dy / 2)
-      if (Math.max(lift[0], lift[1]) > 2) return piece('aUp', MIDDLE, floor + within2((7 - Math.max(...lift)) / 3, 1.5))
+      if (Math.max(lift[0], lift[1]) > 2) return piece(`a${spreadOf(Math.max(...lift), false)}`, MIDDLE, floor)
       piece(`aNear${frame}`, MIDDLE, floor + within2(low[0] / 4, 3))
     })
   } else {
-    put1(0, `bL${frame}`, 'bUpR', true)
-    put1(1, `bR${frame}`, 'bUpR')
+    put1(0, `bL${frame}`)
+    put1(1, `bR${frame}`)
   }
   seated(MIDDLE, floor, owner)
 }

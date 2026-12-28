@@ -1,10 +1,10 @@
-import { barnOwl, coarseAt, turnHead, owlParts, coarseRaise, coarseReach, MIDDLE, newEyes, owlEyes, owners, piece, drawnAs, plumage, smallAt, smallOwl, TALL, terminalInks, wing } from './owlArt'
+import { barnOwl, coarseAt, faceFront, spreadOf, turnHead, owlParts, coarseRaise, coarseReach, MIDDLE, newEyes, owlEyes, owners, piece, drawnAs, plumage, smallAt, smallOwl, TALL, terminalInks, wing } from './owlArt'
 import type { Drawn, Eyes, Owl, Owner } from './owlArt'
 import { TIPS } from './owlSprites'
 import { skin, speciesOf } from './owlSkin'
 import type { OwlLook, Species } from './owlSkin'
 import { half, INK as BLACK, paint, put, r, skinned, WIDTH, within } from './pixels'
-import type { Figure, Look } from './pixels'
+import type { Figure, Look, Part } from './pixels'
 
 /**
  * The barn owl in Clawd's place. Every scene draws him out of the same few pieces: his body, his arms, his legs, his hands
@@ -15,19 +15,37 @@ import type { Figure, Look } from './pixels'
 const ABOVE = 10
 
 /** Where the owl was last drawn, and what of it can be changed, and the wings that were put to work before its body was. */
-let at: ({ x: number; body: number; how: Owl } & Drawn) | undefined
+let at: ({ x: number; body: number; how: Owl; isSeated?: true } & Drawn) | undefined
 let waiting: (() => void)[] = []
 
 const EYES: Readonly<Record<Look, Eyes>> = { open: 'open', shut: 'shut', happy: 'happy', peek: 'peek', stir: 'half' }
 
-/** A wing held up and out from a shoulder. `high` is how far up it is, from 0 to 1. */
-const wingUp = (isRight: boolean, high: number): void => {
+/** How high each of his arms was last put, the left one first, and where the second foot was drawn. */
+let lifts: [number, number] = [0, 0]
+let foot: Part[] = []
+
+/** Has the standing owl face us, as it does before a wing comes out. Its feet are a little wider apart from there. */
+const front = (): void => {
+  if (at === undefined || at.isSeated === true || at.how.isFront === true || paint.isCoarse) return
+  faceFront(at, at.x, at.body - ABOVE, at.how)
+  foot.forEach(part => {
+    const i = paint.parts.indexOf(part)
+    const [left, top, width, height, color] = part
+    const next: Part = [left + 1, top, width, height, color]
+    if (i >= 0) paint.parts[i] = next
+    owlParts.push(next)
+  })
+  foot = []
+}
+/** A wing spread from a shoulder, raised `lift` of his pixels. */
+const wingUp = (isRight: boolean, lift: number, most = Number.POSITIVE_INFINITY): void => {
   if (at === undefined) return
+  front()
   const { x, body, owner } = at
   wing(owner, isRight ? 1 : 0, () => {
-    if (!paint.isCoarse) return piece(`${high > 0.7 ? 'up' : 'mid'}${isRight ? 'R' : 'L'}`, x + MIDDLE, body - ABOVE + TALL)
+    if (!paint.isCoarse) return piece(`${spreadOf(lift, lifts[0] > 2 && lifts[1] > 2)}${isRight ? 'R' : 'L'}`, x + MIDDLE, Math.min(most, body - ABOVE + TALL))
     const [left, top] = coarseAt(x, body - ABOVE)
-    coarseRaise(left, 28, isRight ? 1 : 0, top + 24, high > 0.5 ? 16 : 8, terminalInks().W ?? BLACK)
+    coarseRaise(left, 28, isRight ? 1 : 0, top + 24, lift > 4 ? 16 : 8, terminalInks().W ?? BLACK)
   })
 }
 
@@ -40,7 +58,7 @@ const body = (x: number, y: number, h: number): void => {
   at = { x: left, body: low, how, ...barnOwl(left, low - ABOVE, how) }
   for (const use of waiting) use()
   waiting = []
-  if ((skin.hi?.wave ?? 0) > 0.2) wingUp(true, skin.hi?.wave ?? 0)
+  if ((skin.hi?.wave ?? 0) > 0.2) wingUp(true, (skin.hi?.wave ?? 0) * 9)
 }
 /** Its face turns as far as his front does, a lot less far, and past a point all of its head is turned away. */
 const turnOf = (): number => (Math.abs(paint.turned) > 12 ? 12 : Math.max(-3, Math.min(3, paint.turned / 3)))
@@ -48,11 +66,13 @@ const turnOf = (): number => (Math.abs(paint.turned) > 12 ? 12 : Math.max(-3, Ma
 /** His arm is its wing, which is folded away unless it is up. */
 const stub = (x: number, y: number, isRight: boolean): void => {
   const arm = Math.round(y - paint.shrug - paint.raised[isRight ? 1 : 0])
+  // As he stands, an arm is at 36, and lower by as much as he gives.
+  lifts[isRight ? 1 : 0] = 36 - arm
   const lift = (): void => {
     if (at === undefined) return
     // As he stands, an arm is 8 below the top of his body.
     const high = at.body + 8 - arm
-    if (high > 2) wingUp(isRight, Math.min(1, high / 8))
+    if (high > 2) wingUp(isRight, high)
   }
   // His arms are mostly put out before his body is, which says how high they are.
   if (at === undefined) waiting.push(lift)
@@ -60,7 +80,12 @@ const stub = (x: number, y: number, isRight: boolean): void => {
 }
 /** His legs are drawn from where his are, which is a pixel higher than they begin. In a terminal they are part of its picture. */
 const feet = (x: number, y: number): void => {
-  if (!paint.isCoarse) [0, 3.5].forEach((q, i) => piece('foot', Math.round(x) + MIDDLE + q + (skin.slid?.[i] ?? 0), Math.round(y) + 4 - (skin.step?.[i] ?? 0)))
+  if (paint.isCoarse) return
+  ;[0, 3.5].forEach((q, i) => {
+    const { length } = paint.parts
+    piece('foot', Math.round(x) + MIDDLE + q + (skin.slid?.[i] ?? 0), Math.round(y) + 4 - (skin.step?.[i] ?? 0))
+    if (i === 1) foot = paint.parts.slice(length)
+  })
 }
 
 /** How far the nearest wing may fall short of what there is to reach, before it rather stays folded. */
@@ -88,10 +113,12 @@ const hand = (x: number, y: number): void => {
       return Math.hypot(left + 2 - middle - px, top + 2 - floor - py)
     }
     const [best = 'lowR'] = Object.keys(TIPS)
-      .filter(pose => pose.endsWith(isRight ? 'R' : 'L'))
+      // Up by its head is only for scratching.
+      .filter(pose => pose.endsWith(isRight ? 'R' : 'L') && !pose.startsWith('head'))
       .sort((one, other) => off(one) - off(other))
     // Further than a wing reaches, it stays folded.
     if (off(best) > SHORT) return
+    front()
     // Behind a laptop it goes down behind the lid.
     wing(owner, isRight ? 1 : 0, () => {
       if (lid === undefined) return piece(best, middle, floor)
@@ -111,14 +138,24 @@ const eyes = (left: number, y: number, look: Look): void => {
   const [across, down] = [left - x - 4, y - top - 4]
   const [dx, dy] = paint.isCoarse ? [0, 0] : [Math.max(-2, Math.min(2, half(across / 1.5))), Math.max(-1, Math.min(1.5, half(down / 2)))]
   if (!paint.isCoarse) turnHead(at, dx, dy)
-  newEyes(at, () => owlEyes(x + dx, top - ABOVE + dy, { ...how, eyes: its, ex: across, turn: turnOf() }))
+  const turn = turnOf()
+  const drawn = at
+  drawn.look = () => owlEyes(x + dx, top - ABOVE + dy, { ...how, eyes: its, ex: across, turn })
+  newEyes(drawn, drawn.look)
 }
 /**
  * The owl at its desk says where it is, so that a wing can come off the keys for what there is to hold there. `floor` is what
  * it stands on.
  */
 export const seated = (middle: number, floor: number, owner: Owner): void => {
-  at = { x: middle - MIDDLE, body: floor - TALL + ABOVE, how: {}, owner, eyes: [], head: [], moved: [0, 0] }
+  at = { x: middle - MIDDLE, body: floor - TALL + ABOVE, how: {}, isSeated: true, owner, eyes: [], head: [], trunk: [], look: () => undefined, moved: [0, 0] }
+}
+/** The tip of its right wing up to the side of its head, to scratch there. */
+export const scratches = (): void => {
+  if (at === undefined || paint.isCoarse) return
+  front()
+  const { x, body: top, owner } = at
+  wing(owner, 1, () => piece('headR', x + MIDDLE, top - ABOVE + TALL))
 }
 /** Its beak open, `size` pixels, for a yawn. */
 export const gape = (size: number): void => {
@@ -129,11 +166,21 @@ export const gape = (size: number): void => {
   put(x - 1, y + Math.min(4, size) / 1.5 + 0.5, 1.5, 0.5, '#d9913f')
   owlParts.push(...paint.parts.slice(length))
 }
-/** Its wing tips over an edge that it holds on to, `high` pixels of them, with `x` their left side. */
+/**
+ * A wing over an edge that it holds on to, `high` pixels of it coming up, with `x` the left of where his hand would be: it
+ * is spread out level along the edge, and no longer folded.
+ */
 export const clings = (x: number, high: number): void => {
-  const ink = terminalInks().W ?? BLACK
+  const isRight = x > 20
+  if (!paint.isCoarse) {
+    lifts = [6, 6]
+    // Before any of the owl has come up, there are only the tops of its wings, about where its body will be.
+    if (at === undefined) return void piece(`${spreadOf(6, true)}${isRight ? 'R' : 'L'}`, 12 + MIDDLE, 48 + 19 - high)
+    // It shows over the edge even while the rest of the owl is still below it.
+    return wingUp(isRight, 6, 48 + 19 - high)
+  }
   const { length } = paint.parts
-  ;[0, 2, 4].forEach((q, i) => put(x + q, 48 - high + (i === 1 ? 0 : 0.5), 1.5, high, ink))
+  r(x, 48 - high, 6, high, terminalInks().W ?? BLACK)
   owlParts.push(...paint.parts.slice(length))
 }
 
@@ -142,11 +189,11 @@ export const chin = (): void => {
   if (at === undefined) return
   const { x, body: top, owner } = at
   wing(owner, 1, () => {
-    if (!paint.isCoarse) return piece('chin', x + MIDDLE, top - ABOVE + TALL)
-    // Up its side and in under its chin.
+    // Up its side and in under its chin. Only a terminal comes here: elsewhere it thinks at its desk.
     const [left, high] = coarseAt(x, top - ABOVE)
-    r(left + 24, high + 24, 4, 12, terminalInks().W ?? BLACK)
-    r(left + 16, high + 24, 8, 4, terminalInks().W ?? BLACK)
+    r(left + 20, high + 24, 8, 8, terminalInks().W ?? BLACK)
+    r(left + 16, high + 24, 4, 4, terminalInks().W ?? BLACK)
+    r(left + 24, high + 32, 4, 4, terminalInks().W ?? BLACK)
   })
 }
 
@@ -162,6 +209,8 @@ export const wearOwl = (isOwl: boolean, species: typeof skin.species = {}, look:
 export const startOwl = (): void => {
   at = undefined
   waiting = []
+  lifts = [0, 0]
+  foot = []
   owners.length = 0
   owlParts.length = 0
   skin.isMusing = false
