@@ -1,5 +1,6 @@
 import type { EngineInterface, RenderElement, RenderInput } from 'claude-code'
 
+import { characterNow, speciesNow } from './character'
 import { columnsFor, ROWS } from './cells'
 import { chosenNow } from './choices'
 import { classicNow, visitNow } from './classic'
@@ -7,7 +8,7 @@ import { wornNow } from './closet'
 import { companyNow } from './company'
 import { arrives } from './entrance'
 import { nameOf, stageNow } from './falls'
-import { doingNow } from './head'
+import { doingNow, mindNow } from './head'
 import { seeWhatHeDoes } from './lookups'
 import { movementNow } from './movement'
 import { LOWER, rowsFor } from './perch'
@@ -27,6 +28,13 @@ const roomFor = (floatColumns: number, gutter: number): number => {
   const free = messageBox - WORDS - WIDTH / PER_COLUMN - 2
 
   return Math.max(0, Math.min(MOST_HELPERS, Math.floor(free / (HELPER_WIDTH / PER_COLUMN))))
+}
+
+/** What the drawing is told so that it draws the owl. Nothing at all for Clawd. */
+async function owlProps($: EngineInterface) {
+  if ((await characterNow($)) !== 'owl') return {}
+
+  return { isOwl: true, species: await speciesNow($, mindNow().team.agents) }
 }
 
 /** Beside the message box, or nothing if there is no place for him there. */
@@ -53,7 +61,7 @@ export async function besidePrompt($: EngineInterface, e: RenderInput<'BesidePro
   return (
     <Box width={0} height={0}>
       <Box position="absolute" anchor="above" right={FROM_RIGHT} bottom={isTerminal ? -LOWER : 0} width={columns} height={rows}>
-        <Client key={nameOf(now)} module="./clawd.tsx" width={columns} height={rows} props={{ ...doing, room, most, everyone, ...(movement === 'always' && { moves: true }), ...(Object.keys(chosen).length > 0 && { chosen }), ...(way !== undefined && { arrives: way }), ...(isTerminal && { rows, style: await styleHere($), ...(terminal.isPlain && { isPlain: true }) }) }} />
+        <Client key={nameOf(now)} module="./clawd.tsx" width={columns} height={rows} props={{ ...doing, ...(await owlProps($)), room, most, everyone, ...(movement === 'always' && { moves: true }), ...(Object.keys(chosen).length > 0 && { chosen }), ...(way !== undefined && { arrives: way }), ...(isTerminal && { rows, style: await styleHere($), ...(terminal.isPlain && { isPlain: true }) }) }} />
       </Box>
     </Box>
   )
@@ -80,7 +88,7 @@ export async function abovePrompt($: EngineInterface, e: RenderInput<'AbovePromp
 
   return (
     <Box width={e.props.bodyColumns} height={ROWS} justifyContent="flex-end">
-      <Client key={nameOf(now)} module="./clawd.tsx" width={columns} height={ROWS} props={{ ...doing, room, most, everyone, ...(movement === 'always' && { moves: true }), ...(Object.keys(chosen).length > 0 && { chosen }), style: await styleHere($), ...(terminal.isPlain && { isPlain: true }), isUp: here === 'here' }} />
+      <Client key={nameOf(now)} module="./clawd.tsx" width={columns} height={ROWS} props={{ ...doing, ...(await owlProps($)), room, most, everyone, ...(movement === 'always' && { moves: true }), ...(Object.keys(chosen).length > 0 && { chosen }), style: await styleHere($), ...(terminal.isPlain && { isPlain: true }), isUp: here === 'here' }} />
     </Box>
   )
 }

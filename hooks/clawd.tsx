@@ -9,6 +9,8 @@ import type { Live } from './motion'
 import { STILL_PAGE } from './nap'
 import { bestUp, perched, SETTLES, slide } from './perch'
 import type { Perch } from './perch'
+import { wearOwl } from './owl'
+import type { Species } from './owlSkin'
 import { fitting, paint } from './pixels'
 import { deliver } from './post'
 import type { Chosen } from './repertoire'
@@ -18,12 +20,13 @@ import { TINY_HOPS } from './tiny'
 import { everyoneFrom } from './wardrobe'
 
 /** How many helpers there is room for, in a terminal what he is made of there, whether that has no colors, how many rows he has to go up and down in, and, where he only comes by, whether he is to be there, and whether he moves whatever was asked for. */
-type View = { room: number; style?: Style | undefined; isPlain?: boolean | undefined; rows?: number | undefined; isUp?: boolean | undefined; moves?: boolean | undefined }
+type View = { isOwl?: boolean | undefined; species?: Readonly<Record<number, Species>> | undefined; room: number; style?: Style | undefined; isPlain?: boolean | undefined; rows?: number | undefined; isUp?: boolean | undefined; moves?: boolean | undefined }
 /** Whether he is to hold still, because less motion was asked for and nobody picked that he moves all the same. */
 const holdsStill = ({ isMotionReduced }: { readonly isMotionReduced: boolean }, { moves }: View): boolean => isMotionReduced && moves !== true
 type Props = Doing & View & { most?: number; everyone?: Everyone; arrives?: number; chosen?: Chosen }
 
-const draw = (live: Live, { room, style }: View, isStill: boolean): Part[] => {
+const draw = (live: Live, { room, style, isOwl, species }: View, isStill: boolean): Part[] => {
+  wearOwl(isOwl === true, species)
   paint.isCoarse = style !== undefined
   paint.isCoarsest = style === 'quarters'
   const shown = isStill && live.shown !== undefined ? { act: live.shown.act, t: live.shown.act === 'zeds' ? STILL_PAGE : 18 } : live.shown
@@ -65,13 +68,13 @@ const lengthOf = (from: number, to: number, hair: number): number => short(short
 /** What was last drawn, and how it was looked at then. */
 type Drawn = { parts: Part[]; view: View }
 
-const Clawd: ClientModule<Props, Drawn> = ({ room, style, isPlain, rows, isUp, moves, most, everyone: kept, arrives, chosen, ...doing }, surface) => {
+const Clawd: ClientModule<Props, Drawn> = ({ room, style, isPlain, rows, isUp, moves, isOwl, species, most, everyone: kept, arrives, chosen, ...doing }, surface) => {
   const { Box, Text } = surface.elements
   const everyone = everyoneFrom(kept)
   let mine = lives.get(surface)
 
   if (mine === undefined) {
-    const fresh: Life = { live: begin(doing, everyone, arrives, most, chosen, Date.now()), view: { room, style, isPlain, rows, isUp, moves }, low: 0 }
+    const fresh: Life = { live: begin(doing, everyone, arrives, most, chosen, Date.now()), view: { room, style, isPlain, rows, isUp, moves, isOwl, species }, low: 0 }
     if (isUp === true && !holdsStill(surface, fresh.view)) fresh.low = HEIGHT
     const { live } = fresh
     mine = fresh
@@ -133,9 +136,9 @@ const Clawd: ClientModule<Props, Drawn> = ({ room, style, isPlain, rows, isUp, m
   }
 
   // A resize moves his own left edge, so what was drawn for the old width is no use.
-  mine.view = { room, style, isPlain, rows, isUp, moves }
+  mine.view = { room, style, isPlain, rows, isUp, moves, isOwl, species }
   const last = surface.state
-  const parts = last?.view.room === room && last.view.style === style ? last.parts : lower(draw(mine.live, mine.view, holdsStill(surface, mine.view)), mine.low)
+  const parts = last?.view.room === room && last.view.style === style && last.view.isOwl === isOwl ? last.parts : lower(draw(mine.live, mine.view, holdsStill(surface, mine.view)), mine.low)
 
   if (style !== undefined) {
     return (

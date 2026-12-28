@@ -3,9 +3,13 @@ import type { EngineInterface, On } from 'claude-code'
 
 import type { Everyone, Look, Shown } from '../types'
 import { cells, inked } from './cells'
+import { characterNow } from './character'
 import type { Run, Style } from './cells'
 import { favouritesNow, forgetLook, isSameEveryone, pickedNow, saveLook, SEASONAL, wearOn, wornNow } from './closet'
 import { CREWS } from './crews'
+import { wearOwl } from './owl'
+import { smallOwl } from './owlArt'
+import { skin, SPECIES, speciesOf } from './owlSkin'
 import { drawLines, drawPlanner, listLines, listPlanner, planner, stayAt } from './planner'
 import { drawPlaybill, drawSettings, listPlaybill, listSettings, marked, playbill } from './playbill'
 import { BLUE, body, CLAY, eyes, GOLD, GREEN, INK, LEFT, legs, miniEyes, paint, pick, r, RED, stub } from './pixels'
@@ -24,6 +28,8 @@ import { dress, sew, WARDROBE } from './wardrobe'
  */
 
 const PANE = 'wardrobe'
+/** What is said where the clothes would be, while it is the owl. */
+const NO_COSTUMES = 'Costumes are for Clawd. To dress him, pick Clawd under Animations, Character.'
 /**
  * Opens it, and answers whether there was anywhere to. Open already, it only comes to the front. In a terminal it takes the
  * keys, unless there is something in the message box, and Escape closes it. All of it is twelve rows there, and Claude Code
@@ -75,7 +81,7 @@ const NOTHING = idOf({})
 /** Who is being dressed: him, or the mini with this number, from 1. */
 const lookOf = ({ him, minis }: Everyone, who: number): Look => (who === 0 ? him : (minis[who - 1] ?? {}))
 const SEATS = [0, 1, 2, 3, 4, 5]
-const titleOf = (who: number): string => (who === 0 ? 'Clawd' : `Mini ${who}`)
+const titleOf = (who: number): string => (who === 0 ? (skin.isOwl ? 'Owl' : 'Clawd') : `Mini ${who}`)
 const withLook = ({ him, minis }: Everyone, who: number, look: Look): Everyone => {
   const [a, b, c, d, e] = minis.map((one, i) => (i === who - 1 ? look : one))
 
@@ -161,10 +167,16 @@ const once = (key: string, draw: () => Figure): Figure => {
 
   return figure
 }
-const himIn = (look: Look): Figure => once(idOf(look), () => figureOf(standing(look)))
+/** What is kept of an owl's drawings is apart from what is kept of Clawd's. */
+const cast = (): string => (skin.isOwl ? 'owl/' : '')
+const himIn = (look: Look): Figure => once(cast() + idOf(look), () => figureOf(standing(look)))
 /** A mini, standing, at its real size, with its own left side at `origin`. */
 const miniStanding = (look: Look, who: number, origin = 0): readonly Part[] => {
   Object.assign(paint, { parts: [], origin, drop: 0, isBlinking: false, window: undefined, into: 1, lean: 0, shrug: 0, turned: 0 })
+  if (skin.isOwl) {
+    smallOwl(origin, 46, speciesOf(who))
+    return paint.parts
+  }
   const has = worn(look)
   miniLegs(0)
   ;[0, 12].forEach(x => {
@@ -180,7 +192,7 @@ const miniStanding = (look: Look, who: number, origin = 0): readonly Part[] => {
 
   return paint.parts
 }
-const miniIn = (look: Look, who: number): Figure => once(`mini/${idOf(look) === NOTHING ? who : idOf(look)}`, () => figureOf(miniStanding(look, who), 7))
+const miniIn = (look: Look, who: number): Figure => once(`${cast()}mini/${skin.isOwl || idOf(look) === NOTHING ? who : idOf(look)}`, () => figureOf(miniStanding(look, who), 7))
 /** What is drawn, in characters, for a terminal. Nothing of him reaches the top row. */
 const inCharacters = (draw: () => readonly Part[], style: Style): Run[][] => {
   Object.assign(paint, { isCoarse: true, isCoarsest: style === 'quarters' })
@@ -222,7 +234,7 @@ const alone = (who: number, look: Look, [x, top, w, down]: View, size: number): 
 const pictureOf = (key: string, draw: () => readonly Part[], [x, y, w, h]: View, size: number): Picture => {
   const middle = x + w / 2
 
-  return svgOf(once(`act/${key}`, () => figureOf(draw(), middle, Math.ceil(w / 2), FEET_Y)).shapes, [-w / 2, y - FEET_Y, w, h], size)
+  return svgOf(once(`${cast()}act/${key}`, () => figureOf(draw(), middle, Math.ceil(w / 2), FEET_Y)).shapes, [-w / 2, y - FEET_Y, w, h], size)
 }
 
 /** All six: him, and his minis in front of him. */
@@ -337,7 +349,12 @@ async function hasPictures($: EngineInterface): Promise<boolean> {
 
 export function hangWardrobe(on: On): void {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const now = await wornNow($)
+    // Who is drawn in here, and whom the other drawings have to be of.
+    const isOwl = (await characterNow($)) === 'owl'
+    wearOwl(isOwl, Object.fromEntries(SEATS.map(one => [one, SPECIES[(one + SPECIES.length - 1) % SPECIES.length] ?? 'sawWhet'])))
+    const worns = await wornNow($)
+    // Costumes are Clawd's, so there is nothing to show of them on an owl. What he had on is still there for him.
+    const now = isOwl ? NOBODY : worns
     const favourites = await favouritesNow($)
     const view = await read($, shown)
     const { tab, who, part, isActing = false } = view
@@ -404,6 +421,16 @@ export function hangWardrobe(on: On): void {
             {listSettings({ Box, Button, Text }, settings, isTerminal, isInline)}
             {picture}
             {listPlaybill({ Box, Button, Text }, folds, isTerminal)}
+          </Box>
+        )
+      }
+
+      if (isOwl) {
+        return (
+          <Box flexDirection="column">
+            {top}
+            {picture}
+            <Text dimColor>{NO_COSTUMES}</Text>
           </Box>
         )
       }
@@ -500,6 +527,20 @@ export function hangWardrobe(on: On): void {
           {sides}
           {drawSettings({ Box, Button, Text }, settings, isNarrow)}
           {drawPlaybill({ Box, Button, Svg, Text }, { pictureOf, cardWidth, linesOf, columns, isNarrow }, folds)}
+        </Box>
+      )
+    }
+
+    if (isOwl) {
+      return (
+        <Box flexDirection="column">
+          {sides}
+          <Box justifyContent="center">
+            <Svg {...photoOf(now, 3)} alt="The owl and its helpers" />
+          </Box>
+          <Box marginTop={1} justifyContent="center">
+            <Text dimColor>{NO_COSTUMES}</Text>
+          </Box>
         </Box>
       )
     }

@@ -2,6 +2,7 @@ import type { EngineInterface, On, Register } from 'claude-code'
 
 import { actForTool, FOLLOWED, STARTS_AGENTS, TO_SESSION } from './acts'
 import type { JobKind } from './aside'
+import { noteKind } from './character'
 import { classicNow, goFirst, keepClassic } from './classic'
 import { lookAtLastArrival } from './entrance'
 import { comeBack, fall, isComingBack } from './falls'
@@ -263,6 +264,13 @@ export const register: Register = on => {
   })
 
   hangWardrobe(on)
+
+  // Only the kind of agent is heard, for which owl stands in for its mini.
+  on('classic.SubagentStart', async ($, e, next) => {
+    await noteKind($, e.agent_id, e.agent_type).catch(() => undefined)
+
+    return next(e)
+  })
 
   // What the classic layout drew last stays in the terminal, so there he goes first.
   on('command.run', { command: ['exit', 'quit', 'tui'] }, ($, e, next) => (terminal.isClassic ? goFirst($, () => next(e)) : next(e)))

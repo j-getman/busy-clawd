@@ -1,5 +1,6 @@
 import type { EngineInterface } from 'claude-code'
 
+import { characterNow, CHARACTERS, keepCharacter, lookAtCharacter } from './character'
 import { lookAtChoices } from './choices'
 import { CLASSIC, classicNow, keepClassic, lookAtClassic } from './classic'
 import { lookAgain } from './closet'
@@ -40,6 +41,14 @@ const settingOf = <T extends string | number>({ id, only, options, now, keep, lo
 /** Made with `$` at hand, as Claude Code lets it go to nothing but a function that is called by its name. */
 function settings($: EngineInterface): readonly AnySetting[] {
   return [
+    settingOf({
+      id: 'character',
+      title: 'Character',
+      options: CHARACTERS,
+      now: () => characterNow($),
+      keep: who => keepCharacter($, who),
+      look: () => lookAtCharacter($),
+    }),
     settingOf<number>({
       id: 'company',
       title: 'Minis beside him',

@@ -121,6 +121,9 @@ declare module 'claude-code' {
       window: Shown
       isHere: boolean
       company: number | null
+      character: 'clawd' | 'owl' | null
+      /** The species of owl for each kind of agent heard of, by the agent's id. */
+      kinds: { readonly [agent: string]: 'snowy' | 'tawny' | 'burrowing' | 'horned' | 'little' | 'sawWhet' }
       movement: Movement | null
       classic: Classic | null
       visit: Visit
