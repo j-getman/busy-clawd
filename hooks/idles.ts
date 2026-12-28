@@ -19,7 +19,7 @@ export const OWN = 20
 
 const PINK = '#ee8fb4'
 /** How much higher an owl's head is than Clawd's. */
-const taller = (): number => (skin.isOwl ? 8 : 0)
+const taller = (): number => (skin.isOwl ? 10 : 0)
 
 /** Up over the first moments of a pastime, back down over its last. */
 export const during = (t: number, from: number, to: number, soft = 4): number => ease(t, from, from + soft) - ease(t, to - soft, to)
@@ -509,12 +509,14 @@ export const IDLES: readonly Pastime[] = [
       const on = during(t, 0, 83, 8) * paint.into
       const nod = isIn(t, 9, 74) ? Math.max(0, wave(t - 9, 7)) * 1.4 : 0
       const y = 27 - Math.max(0, taller() - 2) + Math.round(nod * paint.into) + 23 * (1 - on)
+      // An owl's head is narrower than his, and a little to the right.
+      const [left, right] = skin.isOwl ? [6, 2] : [0, 0]
       const headphones = (): void => {
-        r(12, y - 1, 24, 2, GRAY)
-        r(10, y, 2, 4, GRAY)
-        r(36, y, 2, 4, GRAY)
-        r(9, y + 3, 4, 6, PALE)
-        r(35, y + 3, 4, 6, PALE)
+        r(12 + left, y - 1, 24 - left - right, 2, GRAY)
+        r(10 + left, y, 2, 4, GRAY)
+        r(36 - right, y, 2, 4, GRAY)
+        r(9 + left, y + 3, 4, 6, PALE)
+        r(35 - right, y + 3, 4, 6, PALE)
       }
       // With something on his ears he only nods along.
       const { hat } = dressed

@@ -13,7 +13,7 @@ import { dress } from './wardrobe'
 /** Up and down again, once. */
 const arc = (t: number, from: number, to: number): number => (t <= from || t >= to ? 0 : Math.sin(((t - from) / (to - from)) * Math.PI))
 const along = (t: number, from: number, to: number): number => Math.min(1, Math.max(0, (t - from) / (to - from)))
-const tallest = (): number => dressed.hat?.tall ?? (skin.isOwl ? 8 : 0)
+const tallest = (): number => dressed.hat?.tall ?? (skin.isOwl ? 10 : 0)
 /** Far enough down for nothing of him to show, whatever he has on his head. */
 const hidden = (): number => 20 + tallest()
 

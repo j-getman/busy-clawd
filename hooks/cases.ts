@@ -3,7 +3,7 @@ import { nightcapOn } from './costumes'
 import { during, him, isIn, mug } from './idles'
 import { miniLegs, ownHat } from './minis'
 import { smallOwl } from './owlArt'
-import { wingOf } from './owl'
+import { reachTo } from './owl'
 import { skin } from './owlSkin'
 import type { Worn } from './minis'
 import { BLUE, body, CLAY, clicked, drawnBy, dressed, ease, eyes, GOLD, GRAY, HAND, hand, INK, LINE, miniEyes, paint, PALE, PAPER, pick, put, r, RED, stub, times } from './pixels'
@@ -195,8 +195,8 @@ export const gaveOut = (u: number, hasFailed: boolean, hat: string, isBlinking: 
     if (v > 0 && v < 1) r(27 + i * 2 + Math.sin(v * 5) * 1.5, 30 - v * 9, size, size, LINE)
   })
   if (skin.isOwl) {
-    smallOwl(nudge, 48, skin.helper, { eyes: shrug > 0.5 || isBlinking ? 'shut' : 'open', ex: u < 11 ? 1 : 0 })
-    if (u < 11) r(nudge + 10, isReaching ? 38 : 41, 5, 3, wingOf(skin.helper))
+    const owner = smallOwl(nudge, 48, skin.helper, { eyes: shrug > 0.5 || isBlinking ? 'shut' : 'open', ex: u < 11 ? 1 : 0 })
+    if (u < 11) reachTo(owner, nudge, 48, skin.helper, 1, [nudge + 15, isReaching ? 38 : 41])
     return
   }
   miniLegs(nudge)
@@ -346,15 +346,19 @@ const softLaptop = (flat: number, dent: number, drop: number, page: () => void):
 /** Him on something whose top is at `top`: `sit` from 0, on his feet, to 3, sat down with his toes over the edge. */
 const perched = (top: number, sit: number, air: number, look: Look, ex: number, ey: number, arms: number, give: number): void => {
   const { drop } = paint
-  paint.drop = drop + top - 48 - air
+  // An owl is much the taller, and sinks into it a little so that its head stays in view.
+  paint.drop = drop + top - 48 - air + (skin.isOwl ? 4 : 0)
   if (sit < 1) him({ look, ex, ey, left: arms, right: arms, squash: give })
   else {
     const down = Math.round(sit) + give
     stub(8, 36 + down - arms)
     stub(35, 36 + down - arms, true)
     body(12, 28 + down, 20 - down)
-    r(14, 47, 5, 2, HAND)
-    r(29, 47, 5, 2, HAND)
+    // Its own toes are in its picture.
+    if (!skin.isOwl) {
+      r(14, 47, 5, 2, HAND)
+      r(29, 47, 5, 2, HAND)
+    }
     eyes(16 + ex, 32 + down + ey, look, 14)
   }
   paint.drop = drop

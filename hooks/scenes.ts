@@ -628,7 +628,7 @@ const hopsTwice = (t: number): void => {
     const u = (t - SPARKS[0]) / (SPARKS[1] - SPARKS[0])
     const spread = 1 - (1 - u) ** 2
     const sparks = [[-20, -8, GOLD], [-11, -15, GREEN], [0, -18, PALE], [11, -15, RED], [20, -8, GOLD]] as const
-    sparks.forEach(([dx, dy, color]) => r(23 + dx * spread, (skin.isOwl ? 20 : 28) + dy * spread, u > 0.7 ? 1 : 2, u > 0.7 ? 1 : 2, color))
+    sparks.forEach(([dx, dy, color]) => r(23 + dx * spread, (skin.isOwl ? 18 : 28) + dy * spread, u > 0.7 ? 1 : 2, u > 0.7 ? 1 : 2, color))
   }
   paint.drop -= up
   smiles(t, Math.min(4, up), Math.round(squash))
@@ -835,6 +835,7 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
   const { cover, aloft = 1, isResting = false, leaving = 0, off = 0, cap = 1, cocoa = 1, show, planes = [], rung, guests = [{}, {}] } = between
   const his = room * HELPER_WIDTH
   const isBeside = ({ place, isHidden }: Helper): boolean => place <= room - 1 && isHidden !== true
+  if (skin.isOwl) skin.beside = helpers.filter(isBeside).length
   helpers.filter(isBeside).forEach(helper => helperAt(his - (helper.place + 1) * HELPER_WIDTH, helper, knownBy(crew, helper.id), (crew.tiny ?? []).filter(({ of }) => of === helper.id)))
   paint.origin = his + LEFT
   paint.drop = down
@@ -884,6 +885,8 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
     const beat = hisBeat ?? 0
     const { dip, lean, turned, arms, offKeys, ex, ey, look } = daft(0, 0)
     if (silly !== undefined) Object.assign(paint, { dip, lean, turned: Math.round(turned), raised: arms })
+    skin.isSeated = true
+    skin.isMusing = scene === 'think'
     computerAt(computer).draw({
       t,
       beat,
@@ -905,6 +908,7 @@ export const frame = (scene: Scene, t: number, computer: number, shown?: Shown, 
     const tries = scene === 'stuck' ? trying(t, shown?.t ?? t, leaving) : undefined
     paint.lean += tries?.lean ?? 0
     paint.shrug = tries?.shrug ?? 0
+    skin.isSeated = true
     computerAt(computer).draw({
       t,
       beat: hisBeat ?? t,

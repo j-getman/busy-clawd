@@ -1,6 +1,7 @@
 import { ownHat } from './minis'
 import { smallOwl } from './owlArt'
-import { wingOf } from './owl'
+import type { Owner } from './owlArt'
+import { raise, reachTo } from './owl'
 import { skin } from './owlSkin'
 import type { Species } from './owlSkin'
 import type { Worn } from './minis'
@@ -132,13 +133,13 @@ export const hisFace = (x: number, y: number, { t }: Reading, frame: string): vo
 
 /** The barn owl's face on a little screen: dark eyes in a pale heart. */
 const barnFace = (x: number, y: number): void => {
-  r(x + 2, y, 10, 10, '#cc9152')
-  r(x + 3, y + 2, 4, 6, '#f8f0e2')
-  r(x + 7, y + 2, 4, 6, '#f8f0e2')
-  r(x + 4, y + 8, 6, 1, '#f8f0e2')
+  r(x + 2, y, 10, 10, '#d9a46a')
+  r(x + 3, y + 2, 4, 6, '#fdf8ec')
+  r(x + 7, y + 2, 4, 6, '#fdf8ec')
+  r(x + 4, y + 8, 6, 1, '#fdf8ec')
   r(x + 4, y + 4, 2, 2, INK)
   r(x + 8, y + 4, 2, 2, INK)
-  r(x + 6, y + 6, 2, 2, '#dfb48e')
+  r(x + 6, y + 6, 2, 2, '#ecc995')
 }
 
 // ---- Him, while it plays ----
@@ -286,8 +287,9 @@ const other = ([gx, gy, , gh]: Glass, { x, down = 0, ex = 0, ey = 0, look = 'ope
   const top = Math.round(gy + gh - SMALL.high + down)
   // The other session's is a tawny owl.
   if (skin.isOwl) {
-    smallOwl(left + 1, top + SMALL.high, 'tawny', { eyes: look === 'open' ? 'open' : look === 'happy' ? 'happy' : 'shut', ex, stride: step + 1 })
-    if (wave > 0) r(left + 15, top + 6 - wave, 2, 4, wingOf('tawny'))
+    const owner = smallOwl(left + 1, top + SMALL.high, 'tawny', { eyes: look === 'open' ? 'open' : look === 'happy' ? 'happy' : 'shut', ex, stride: step + 1 })
+    peer = { owner, x: left + 1, floor: top + SMALL.high }
+    if (wave > 0) raise(owner, left + 1, top + SMALL.high, 'tawny', 1, wave)
     return
   }
   ;[1, 4, 10, 13].forEach((q, i) => r(left + q, top + SMALL.body, 2, 3 - (step === i % 2 ? 1 : 0), CLAY))
@@ -543,10 +545,17 @@ const comesThrough = ({ u, read, g, away }: Moment, { glass, side, hands }: Plac
 
 /** Where he holds a letter in front of himself to read it, under his eyes. */
 const lapOf = ({ middle, eyes: high }: Place): Spot => [middle - 8, high + 5]
+/** The other session's owl, where it was last drawn. */
+let peer: { owner: Owner; x: number; floor: number } | undefined
 /** The other one's stub, past the frame, on the corner of what he holds. Only that comes out of the screen. */
 const reach = ([gx, , gw]: Glass, x: number, at: number, y: number): void =>
   within(-LEFT, 0, gx + gw, HEIGHT, () => {
-    r(at, y, Math.max(0, gx + x - at), 3, skin.isOwl ? wingOf('tawny') : CLAY)
+    if (skin.isOwl) {
+      // Its own wing comes out of the screen, on the side toward him.
+      if (peer !== undefined) reachTo(peer.owner, peer.x, peer.floor, 'tawny', at < gx + x ? 0 : 1, [at, y])
+      return
+    }
+    r(at, y, Math.max(0, gx + x - at), 3, CLAY)
     r(at, y, 3, 3, HAND)
   })
 /** Where he stands to reach out: right up to the frame, or as near as the letter lets him. */

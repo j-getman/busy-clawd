@@ -11,6 +11,12 @@ export type Hi = { wave: number; glad: boolean; peek?: boolean }
 
 export const skin: {
   isOwl: boolean
+  /** How many helpers stand beside it, for a crowd is drawn with less detail. */
+  beside?: number
+  /** Sitting at a computer, where the barn owl faces us. */
+  isSeated?: boolean
+  /** Its right wing is under its chin, so it is not on the keys as well. */
+  isMusing?: boolean
   /** The species of each helper whose kind of agent is known, by its number. */
   species: Readonly<Record<number, Species>>
   /** The helper whose work is just now coming to nothing. */

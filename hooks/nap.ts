@@ -275,7 +275,15 @@ export const OVER_LID: Bed = {
     if (p < FLOPS) return
     const long = Math.round(6 * Math.min(1, p))
     ;[x + 1, x + w - 6].forEach((q, i) => {
-      r(q, LID, 5, long, skin.isOwl ? '#a56b3a' : CLAY)
+      if (skin.isOwl) {
+        // Its wings hang over the lid, in front of it.
+        const { lid } = paint
+        delete paint.lid
+        hand(q, LID + long - 3)
+        paint.lid = lid
+        return
+      }
+      r(q, LID, 5, long, CLAY)
       within(q, LID, q + 5, LID + long, () => dressed.hang?.(q, LID, i === 1))
     })
   },

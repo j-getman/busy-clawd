@@ -52,7 +52,7 @@ const bubble = (x: number, y: number, size: number, dots: () => void, color: str
   if (size >= 1) dots()
 }
 // An owl's head is higher and fills the middle, so its thought rises beside it.
-export const thought = (x: number, y: number, t: number, size: number): void => bubble(x + (skin.isOwl ? 14 : 0), y, size, () => times(pick(DOTS, Math.floor(t / 8)), i => dot(x + (skin.isOwl ? 14 : 0), y, i)))
+export const thought = (x: number, y: number, t: number, size: number): void => bubble(x + (skin.isOwl ? 16 : 0), y - (skin.isOwl ? 5 : 0), size, () => times(pick(DOTS, Math.floor(t / 8)), i => dot(x + (skin.isOwl ? 16 : 0), y - (skin.isOwl ? 5 : 0), i)))
 
 // ---- The silly ones ----
 
